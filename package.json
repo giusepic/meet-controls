@@ -1,0 +1,14 @@
+{
+  "name": "meet-controls",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "npm --prefix meet-plugin install",
+    "test": "node --test \"meet-extension/*.test.js\" && npm --prefix meet-plugin test",
+    "test:e2e": "npm --prefix meet-plugin run test:e2e",
+    "pack": "node scripts/pack.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^28.0.0"
+  }
+}

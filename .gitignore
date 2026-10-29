@@ -1,0 +1,18 @@
+# Dependencies and plugin build output (sources are tracked)
+node_modules/
+meet-plugin/node_modules/
+meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/bin/
+meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/logs/
+
+# Packed artifacts (npm run pack)
+dist/
+
+# Local-only working notes
+CLAUDE.md
+MEMORY.md
+MEMORY-ARCHIVE.md
+dev-notes/
+Resources/
+
+# OS cruft
+.DS_Store

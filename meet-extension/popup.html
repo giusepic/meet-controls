@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Meet Controls</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Meet Controls</h1>
+  <p id="status" class="status" data-testid="status">Checking...</p>
+  <p id="warning" class="warning" hidden></p>
+  <div class="row">
+    <label for="port">Plugin port</label>
+    <input id="port" type="number" min="1024" max="65535" step="1" inputmode="numeric">
+  </div>
+  <p id="port-msg" class="note" hidden></p>
+  <button id="copy" type="button">Copy diagnostics</button>
+  <p id="copy-msg" class="note" hidden></p>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Meet Controls for Stream Deck",
+  "version": "1.0.0",
+  "description": "Reads and drives Google Meet controls for the Meet Controls Stream Deck plugin. Talks only to 127.0.0.1.",
+  "permissions": ["storage", "clipboardWrite"],
+  "host_permissions": ["https://meet.google.com/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Meet Controls"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["meet-dom.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

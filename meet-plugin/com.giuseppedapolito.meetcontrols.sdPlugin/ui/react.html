@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Reaction</title>
+<script src="../ui/sdpi-components.js"></script>
+</head>
+<body>
+<sdpi-item label="Emoji">
+  <sdpi-select setting="emoji" default="👍">
+    <option value="💖">💖</option>
+    <option value="👍">👍</option>
+    <option value="🎉">🎉</option>
+    <option value="👏">👏</option>
+    <option value="😂">😂</option>
+    <option value="😮">😮</option>
+    <option value="😢">😢</option>
+    <option value="🤔">🤔</option>
+    <option value="👎">👎</option>
+  </sdpi-select>
+</sdpi-item>
+<sdpi-item label="Extension port">
+  <sdpi-textfield setting="port" global placeholder="2395"></sdpi-textfield>
+</sdpi-item>
+<sdpi-item label="Status">
+  <span id="status">Checking...</span>
+</sdpi-item>
+<script src="../ui/status.js"></script>
+</body>
+</html>
