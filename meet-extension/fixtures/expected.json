@@ -1,0 +1,43 @@
+{
+  "2026-10-29-hand-raised.html": {
+    "inCall": true, "mic": "on", "camera": "on", "hand": "on",
+    "missing": ["chat", "people"], "fallbacks": []
+  },
+  "2026-10-29-mic-camera-on.html": {
+    "inCall": true, "mic": "on", "camera": "on", "hand": "off",
+    "missing": ["chat", "people"], "fallbacks": []
+  },
+  "2026-10-29-mic-off-people-open.html": {
+    "inCall": true, "mic": "off", "camera": "on", "hand": "off",
+    "missing": ["chat", "people"], "fallbacks": []
+  },
+  "in-call-all-on.html": {
+    "inCall": true, "mic": "on", "camera": "on", "hand": "on",
+    "missing": [], "fallbacks": []
+  },
+  "in-call-all-off.html": {
+    "inCall": true, "mic": "off", "camera": "off", "hand": "off",
+    "missing": [], "fallbacks": []
+  },
+  "pre-join.html": {
+    "inCall": false, "mic": "on", "camera": "off", "hand": "unknown",
+    "missing": [], "fallbacks": []
+  },
+  "no-meeting.html": {
+    "inCall": false, "mic": "unknown", "camera": "unknown", "hand": "unknown",
+    "missing": [], "fallbacks": []
+  },
+  "leave-dialog.html": {
+    "inCall": true, "mic": "on", "camera": "on", "hand": "on",
+    "missing": [], "fallbacks": []
+  },
+  "primary-broken.html": {
+    "inCall": true, "mic": "off", "camera": "on", "hand": "on",
+    "missing": [],
+    "fallbacks": ["mic", "camera", "hand", "chat", "people", "leave", "react"]
+  },
+  "nothing-matches.html": {
+    "inCall": true, "mic": "unknown", "camera": "unknown", "hand": "unknown",
+    "missing": ["mic", "camera", "hand", "chat", "people", "react"], "fallbacks": []
+  }
+}

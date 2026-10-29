@@ -1,0 +1,27 @@
+<!doctype html>
+<html><body>
+<!-- Copy of meet-extension/fixtures/in-call-all-off.html plus click handlers on the mic and raise-hand buttons,
+     so a command or a click is observable as a state change. Hand state is the measured class rule:
+     aLTxue = down, HlOR8e = raised. -->
+<div class="controls-bar">
+  <button jsname="hw0c9" data-is-muted="true"><i>mic_off</i></button>
+  <button jsname="psRWwc" data-is-muted="true"><i>videocam_off</i></button>
+  <button jsname="G0pghc"><i>mood</i></button>
+  <button jsname="FpSaz" class="aLTxue"><i>front_hand</i></button>
+  <button jsname="CQylAd"><i>call_end</i></button>
+  <button jsname="A5il2e" data-panel-id="2"><i>chat</i></button>
+</div>
+<div jscontroller="YPfzL"><div jsname="ocqpFe" role="button"><i class="google-symbols">speech_to_text</i></div><div jsname="ocqpFe" role="button"><img alt=""><img alt=""></div></div>
+<script>
+  document.querySelector('[jsname="hw0c9"]').addEventListener('click', function (e) {
+    var b = e.currentTarget
+    b.setAttribute('data-is-muted', b.getAttribute('data-is-muted') === 'true' ? 'false' : 'true')
+  })
+  document.querySelector('[jsname="FpSaz"]').addEventListener('click', function (e) {
+    var b = e.currentTarget
+    var raised = b.classList.contains('HlOR8e')
+    b.classList.remove(raised ? 'HlOR8e' : 'aLTxue')
+    b.classList.add(raised ? 'aLTxue' : 'HlOR8e')
+  })
+</script>
+</body></html>
