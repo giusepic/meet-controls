@@ -1,0 +1,80 @@
+{
+  "defaultPort": 2395,
+  "protocol": 1,
+  "valid": {
+    "pluginToExtension": [
+      { "type": "command", "id": 1, "control": "mic", "op": "toggle" },
+      { "type": "command", "id": 2, "control": "camera", "op": "off" },
+      { "type": "command", "id": 3, "control": "hand", "op": "on" },
+      { "type": "command", "id": 4, "control": "chat" },
+      { "type": "command", "id": 5, "control": "leave", "op": "toggle" },
+      { "type": "command", "id": 6, "control": "react", "emoji": "👍" },
+      { "type": "command", "id": 7, "control": "fullscreen" },
+      { "type": "command", "id": 8, "control": "mic", "op": "on", "futureField": true },
+      { "type": "command", "id": 1, "control": "mic", "op": "on" },
+      { "type": "command", "id": 1, "control": "mic", "op": "off" },
+      { "type": "command", "id": 1, "control": "camera", "op": "toggle" },
+      { "type": "command", "id": 1, "control": "camera", "op": "on" },
+      { "type": "command", "id": 1, "control": "camera", "op": "off" },
+      { "type": "command", "id": 1, "control": "hand", "op": "toggle" },
+      { "type": "command", "id": 1, "control": "chat" },
+      { "type": "command", "id": 1, "control": "people" },
+      { "type": "command", "id": 1, "control": "leave" },
+      { "type": "command", "id": 1, "control": "fullscreen" },
+      { "type": "command", "id": 1, "control": "react", "emoji": "👍" },
+      { "type": "command", "id": 1, "control": "react", "emoji": "🎉" },
+      { "type": "pong" }
+    ],
+    "extensionToPlugin": [
+      { "type": "hello", "protocol": 1, "extensionVersion": "1.0.0" },
+      {
+        "type": "state",
+        "inCall": true,
+        "mic": "on",
+        "camera": "off",
+        "hand": "off",
+        "missing": ["people"]
+      },
+      {
+        "type": "state",
+        "inCall": false,
+        "mic": "unknown",
+        "camera": "unknown",
+        "hand": "unknown",
+        "missing": [],
+        "futureField": 1
+      },
+      { "type": "result", "id": 7, "ok": true },
+      { "type": "result", "id": 8, "ok": false, "reason": "not-found" },
+      { "type": "result", "id": 9, "ok": false, "reason": "no-meeting" },
+      { "type": "result", "id": 10, "ok": false, "reason": "bad-command" },
+      { "type": "ping" }
+    ]
+  },
+  "invalid": {
+    "pluginToExtension": [
+      { "type": "command", "id": 1, "control": "present", "op": "toggle" },
+      { "type": "command", "id": 2, "control": "react" },
+      { "type": "command", "id": 3, "control": "mic", "op": "sideways" },
+      { "type": "command", "id": 4, "control": "mic" },
+      { "type": "command", "id": 4, "control": "hand" },
+      { "type": "command", "id": 0, "control": "chat" },
+      { "type": "command", "id": 5, "control": "chat", "op": "on" },
+      { "type": "command", "id": 6, "control": "react", "emoji": "" },
+      { "type": "state", "inCall": true },
+      "not an object",
+      null
+    ],
+    "extensionToPlugin": [
+      { "type": "state", "inCall": true, "mic": "maybe", "camera": "on", "hand": "on", "missing": [] },
+      { "type": "state", "inCall": "yes", "mic": "on", "camera": "on", "hand": "on", "missing": [] },
+      { "type": "state", "inCall": true, "mic": "on", "camera": "on", "hand": "on", "missing": ["teleport"] },
+      { "type": "result", "id": 7, "ok": false },
+      { "type": "result", "id": 7, "ok": false, "reason": "because" },
+      { "type": "hello", "protocol": "1", "extensionVersion": "1.0.0" },
+      { "type": "command", "id": 1, "control": "mic", "op": "toggle" },
+      [],
+      42
+    ]
+  }
+}

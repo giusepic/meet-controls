@@ -1,0 +1,129 @@
+{
+	"Name": "Meet Controls",
+	"Version": "1.0.0.0",
+	"Author": "Giuseppe d'Apolito",
+	"Actions": [
+		{
+			"Name": "Microphone",
+			"UUID": "com.giuseppedapolito.meetcontrols.mic",
+			"Icon": "imgs/actions/mic/icon",
+			"Tooltip": "Toggle, mute or unmute the microphone in Google Meet.",
+			"PropertyInspectorPath": "ui/mic.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/mic/key" }]
+		},
+		{
+			"Name": "Camera",
+			"UUID": "com.giuseppedapolito.meetcontrols.camera",
+			"Icon": "imgs/actions/camera/icon",
+			"Tooltip": "Toggle, turn on or turn off the camera in Google Meet.",
+			"PropertyInspectorPath": "ui/camera.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/camera/key" }]
+		},
+		{
+			"Name": "Raise Hand",
+			"UUID": "com.giuseppedapolito.meetcontrols.hand",
+			"Icon": "imgs/actions/hand/icon",
+			"Tooltip": "Raise or lower your hand in Google Meet.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/hand/key" }]
+		},
+		{
+			"Name": "Chat",
+			"UUID": "com.giuseppedapolito.meetcontrols.chat",
+			"Icon": "imgs/actions/chat/icon",
+			"Tooltip": "Open or close the chat panel in Google Meet.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/chat/key" }]
+		},
+		{
+			"Name": "People",
+			"UUID": "com.giuseppedapolito.meetcontrols.people",
+			"Icon": "imgs/actions/people/icon",
+			"Tooltip": "Open or close the people panel in Google Meet.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/people/key" }]
+		},
+		{
+			"Name": "Leave Call",
+			"UUID": "com.giuseppedapolito.meetcontrols.leave",
+			"Icon": "imgs/actions/leave/icon",
+			"Tooltip": "Leave the current Google Meet call.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/leave/key" }]
+		},
+		{
+			"Name": "Reaction",
+			"UUID": "com.giuseppedapolito.meetcontrols.react",
+			"Icon": "imgs/actions/react/icon",
+			"Tooltip": "Send an emoji reaction in Google Meet.",
+			"PropertyInspectorPath": "ui/react.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/react/key" }]
+		},
+		{
+			"Name": "Fullscreen",
+			"UUID": "com.giuseppedapolito.meetcontrols.fullscreen",
+			"Icon": "imgs/actions/fullscreen/icon",
+			"Tooltip": "Bring the Google Meet call's Chrome window forward in full screen, or take it out of full screen.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/fullscreen/key" }]
+		},
+		{
+			"Name": "Start New Meeting",
+			"UUID": "com.giuseppedapolito.meetcontrols.open",
+			"Icon": "imgs/actions/open/icon",
+			"Tooltip": "Open a Google Meet link in the browser.",
+			"PropertyInspectorPath": "ui/open.html",
+			"SupportedInMultiActions": true,
+			"UserTitleEnabled": false,
+			"Controllers": ["Keypad"],
+			"States": [{ "Image": "imgs/actions/open/key" }]
+		}
+	],
+	"Category": "Google Meet",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Control a Google Meet call from a Stream Deck key.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		},
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"UUID": "com.giuseppedapolito.meetcontrols"
+}
