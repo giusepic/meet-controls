@@ -17,6 +17,13 @@ export function createWindowFullscreen({ tabs, windows }) {
     }
     before.set(win.id, win.state === 'maximized' ? 'maximized' : 'normal')
     await tabs.update(tabId, { active: true })
+    if (win.state === 'maximized') {
+      // Chrome restores a maximized window before going full screen, and on macOS
+      // the restored frame can sit on another display (seen with a DisplayLink
+      // monitor), so full screen opens there. Un-maximize in place first.
+      const { left, top, width, height } = win
+      await windows.update(win.id, { state: 'normal', left, top, width, height })
+    }
     await windows.update(win.id, { focused: true, state: 'fullscreen' })
   }
 }
