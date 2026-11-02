@@ -5,7 +5,7 @@ import { createWindowFullscreen } from './window-fullscreen.js'
 // A fake chrome.tabs / chrome.windows pair that records calls and applies window states.
 function fakeChrome(winState) {
   const calls = []
-  const win = { id: 9, state: winState }
+  const win = { id: 9, state: winState, left: 2560, top: 0, width: 1024, height: 600 }
   return {
     calls,
     win,
@@ -28,6 +28,19 @@ test('a normal window: switches to the call tab, brings the window forward, goes
   await createWindowFullscreen(c)(4)
   assert.deepEqual(c.calls, [
     ['tab', 4, { active: true }],
+    ['window', 9, { focused: true, state: 'fullscreen' }],
+  ])
+})
+
+// Chrome restores a maximized window before taking it full screen, and on macOS the
+// restore can land it on another display. Pinning the restore to the window's
+// current bounds keeps the full screen on the display the window is on.
+test('a maximized window: un-maximized in place first, so full screen stays on its display', async () => {
+  const c = fakeChrome('maximized')
+  await createWindowFullscreen(c)(4)
+  assert.deepEqual(c.calls, [
+    ['tab', 4, { active: true }],
+    ['window', 9, { state: 'normal', left: 2560, top: 0, width: 1024, height: 600 }],
     ['window', 9, { focused: true, state: 'fullscreen' }],
   ])
 })
