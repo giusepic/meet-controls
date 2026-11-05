@@ -1,6 +1,6 @@
 {
 	"Name": "Meet Controls",
-	"Version": "1.0.1.0",
+	"Version": "1.2.0.0",
 	"Author": "Giuseppe d'Apolito",
 	"Actions": [
 		{
@@ -40,7 +40,7 @@
 			"Name": "Chat",
 			"UUID": "com.giuseppedapolito.meetcontrols.chat",
 			"Icon": "imgs/actions/chat/icon",
-			"Tooltip": "Open or close the chat panel in Google Meet.",
+			"Tooltip": "Open the Google Meet chat and put the cursor in the message box. Press again to close it.",
 			"PropertyInspectorPath": "ui/connection.html",
 			"SupportedInMultiActions": true,
 			"UserTitleEnabled": false,

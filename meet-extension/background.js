@@ -3,10 +3,12 @@
 import { createConnection } from './connection.js'
 import { createTabRegistry } from './tabs.js'
 import { createWindowFullscreen } from './window-fullscreen.js'
+import { createBringForward } from './window-focus.js'
 import { DEFAULT_PORT } from './protocol.js'
 
 const registry = createTabRegistry()
 const toggleFullscreen = createWindowFullscreen({ tabs: chrome.tabs, windows: chrome.windows })
+const bringForward = createBringForward({ tabs: chrome.tabs, windows: chrome.windows })
 const ports = new Map() // tabId -> Port
 const pendingDiagnose = new Map() // id -> { respond, timer }
 let nextDiagnoseId = 1
@@ -76,6 +78,19 @@ function handlePluginMessage(msg) {
     )
     return
   }
+  // Chat brings the call forward first, so the message box can take the keyboard. The page
+  // is told whether the call was already in front: that is when the key closes the chat.
+  if (msg.control === 'chat') {
+    bringForward(id).then(
+      (foreground) => forward(port, { ...msg, foreground }),
+      () => forward(port, msg)
+    )
+    return
+  }
+  forward(port, msg)
+}
+
+function forward(port, msg) {
   try {
     port.postMessage(msg)
   } catch (e) {
