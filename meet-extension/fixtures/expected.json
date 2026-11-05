@@ -15,6 +15,10 @@
     "inCall": true, "mic": "on", "camera": "on", "hand": "on",
     "missing": [], "fallbacks": []
   },
+  "in-call-chat-open.html": {
+    "inCall": true, "mic": "on", "camera": "off", "hand": "off",
+    "missing": [], "fallbacks": []
+  },
   "in-call-all-off.html": {
     "inCall": true, "mic": "off", "camera": "off", "hand": "off",
     "missing": [], "fallbacks": []
