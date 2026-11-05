@@ -216,6 +216,18 @@ test('hand: a class change made outside the extension (host lowers the hand) rea
     await waitFor(() => handState() === 'off', 'externally lowered hand to reach the plugin');
 });
 
+test('chat: the key opens the panel and puts the cursor in the message box', async () => {
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('jsname') ?? null);
+    const expanded = () => page.evaluate(() => document.querySelector('[jsname="A5il2e"]')!.getAttribute('aria-expanded'));
+    assert.equal(await expanded(), 'false');
+    assert.deepEqual(await router.command(buildCommand('chat', {}) as Command), { ok: true });
+    assert.equal(await expanded(), 'true');
+    await waitFor(async () => (await focused()) === 'YPqjbf', 'message box to take focus');
+    // Leave the page as found: close the panel by hand (the key's close path depends on OS focus).
+    await page.click('[jsname="A5il2e"]');
+    assert.equal(await expanded(), 'false');
+});
+
 test('fullscreen: the key puts the call window in full screen and back, without touching the page', async () => {
     const worker = context.serviceWorkers()[0]!;
     const windowState = () =>
