@@ -319,10 +319,89 @@ test('chat and people click the panel button', async () => {
   const doc = load('in-call-all-on.html')
   const chat = countClicks(doc, '[data-panel-id="2"]')
   const people = countClicks(doc, '[jscontroller="YPfzL"] [role="button"]')
-  assert.deepEqual(await MeetDom.runCommand(doc, { control: 'chat' }), { ok: true })
+  assert.deepEqual(await MeetDom.runCommand(doc, { control: 'chat' }, { sleep: async () => {} }), { ok: true })
   assert.deepEqual(await MeetDom.runCommand(doc, { control: 'people', op: 'toggle' }), { ok: true })
   assert.equal(chat(), 1)
   assert.equal(people(), 1)
+})
+
+// ---- Chat: open, then put the cursor in the message box (measured 2026-11-05) ----
+const CHAT_BTN = '[jsname="A5il2e"][data-panel-id="2"]'
+const noSleep = { sleep: async () => {} }
+
+// A closed chat whose button, like Meet's, opens the panel and adds the message box a moment later.
+function closedChat() {
+  const doc = load('in-call-all-on.html')
+  const btn = doc.querySelector(CHAT_BTN)
+  btn.setAttribute('aria-expanded', 'false')
+  btn.addEventListener('click', () => {
+    btn.setAttribute('aria-expanded', 'true')
+    setTimeout(() => {
+      const panel = doc.createElement('div')
+      panel.setAttribute('data-panel-id', '2')
+      panel.innerHTML = '<textarea jsname="YPqjbf"></textarea>'
+      doc.body.appendChild(panel)
+    }, 0)
+  })
+  return doc
+}
+
+test('chat closed: opens the panel and focuses the message box once it appears', async () => {
+  const doc = closedChat()
+  const clicks = countClicks(doc, CHAT_BTN)
+  const sleep = { sleep: () => new Promise((r) => setTimeout(r, 5)) }
+  assert.deepEqual(await MeetDom.runCommand(doc, { control: 'chat', foreground: true }, sleep), { ok: true })
+  assert.equal(clicks(), 1)
+  assert.equal(doc.activeElement.getAttribute('jsname'), 'YPqjbf')
+})
+
+test('chat open and the call in front: closes the panel, focuses nothing', async () => {
+  const doc = load('in-call-chat-open.html')
+  const clicks = countClicks(doc, CHAT_BTN)
+  assert.deepEqual(await MeetDom.runCommand(doc, { control: 'chat', foreground: true }, noSleep), { ok: true })
+  assert.equal(clicks(), 1)
+  assert.notEqual(doc.activeElement.localName, 'textarea')
+})
+
+test('chat open but the call was behind: never closes, focuses the message box', async () => {
+  const doc = load('in-call-chat-open.html')
+  const clicks = countClicks(doc, CHAT_BTN)
+  assert.deepEqual(await MeetDom.runCommand(doc, { control: 'chat', foreground: false }, noSleep), { ok: true })
+  assert.equal(clicks(), 0)
+  assert.equal(doc.activeElement.getAttribute('jsname'), 'YPqjbf')
+})
+
+test('chat without a foreground flag behaves as in front (plain toggle when open)', async () => {
+  const doc = load('in-call-chat-open.html')
+  const clicks = countClicks(doc, CHAT_BTN)
+  await MeetDom.runCommand(doc, { control: 'chat' }, noSleep)
+  assert.equal(clicks(), 1)
+})
+
+test('chat input fallback: a textarea in the chat panel, never the panel combobox', async () => {
+  const doc = load('in-call-chat-open.html')
+  doc.querySelector('textarea').removeAttribute('jsname')
+  await MeetDom.runCommand(doc, { control: 'chat', foreground: false }, noSleep)
+  assert.equal(doc.activeElement.localName, 'textarea')
+})
+
+test('chat with no button aria-expanded reads open from the message box being there', async () => {
+  const doc = load('in-call-chat-open.html')
+  doc.querySelector(CHAT_BTN).removeAttribute('aria-expanded')
+  const clicks = countClicks(doc, CHAT_BTN)
+  await MeetDom.runCommand(doc, { control: 'chat', foreground: false }, noSleep)
+  assert.equal(clicks(), 0)
+  assert.equal(doc.activeElement.getAttribute('jsname'), 'YPqjbf')
+})
+
+test('chat: a message box that never appears is still ok after a bounded wait', async () => {
+  const doc = load('in-call-all-on.html')
+  const clicks = countClicks(doc, CHAT_BTN)
+  let sleeps = 0
+  const r = await MeetDom.runCommand(doc, { control: 'chat', foreground: false }, { sleep: async () => { sleeps++ } })
+  assert.deepEqual(r, { ok: true })
+  assert.equal(clicks(), 1)
+  assert.ok(sleeps <= 10)
 })
 
 // ---- People is the top-right avatar pill (measured 2026-10-29) ----

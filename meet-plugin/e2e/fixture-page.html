@@ -9,13 +9,29 @@
   <button jsname="G0pghc"><i>mood</i></button>
   <button jsname="FpSaz" class="aLTxue"><i>front_hand</i></button>
   <button jsname="CQylAd"><i>call_end</i></button>
-  <button jsname="A5il2e" data-panel-id="2"><i>chat</i></button>
+  <button jsname="A5il2e" data-panel-id="2" aria-expanded="false"><i>chat</i></button>
 </div>
 <div jscontroller="YPfzL"><div jsname="ocqpFe" role="button"><i class="google-symbols">speech_to_text</i></div><div jsname="ocqpFe" role="button"><img alt=""><img alt=""></div></div>
 <script>
   document.querySelector('[jsname="hw0c9"]').addEventListener('click', function (e) {
     var b = e.currentTarget
     b.setAttribute('data-is-muted', b.getAttribute('data-is-muted') === 'true' ? 'false' : 'true')
+  })
+  // Chat, like Meet: the button flips aria-expanded and the panel with the message box appears
+  // a moment later; pressing it again removes the panel.
+  document.querySelector('[jsname="A5il2e"]').addEventListener('click', function (e) {
+    var b = e.currentTarget
+    var open = b.getAttribute('aria-expanded') === 'true'
+    b.setAttribute('aria-expanded', open ? 'false' : 'true')
+    var panel = document.getElementById('chat-panel')
+    if (open) { if (panel) panel.remove(); return }
+    setTimeout(function () {
+      var p = document.createElement('div')
+      p.id = 'chat-panel'
+      p.setAttribute('data-panel-id', '2')
+      p.innerHTML = '<textarea jsname="YPqjbf"></textarea>'
+      document.body.appendChild(p)
+    }, 150)
   })
   document.querySelector('[jsname="FpSaz"]').addEventListener('click', function (e) {
     var b = e.currentTarget
