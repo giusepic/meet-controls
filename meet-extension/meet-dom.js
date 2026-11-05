@@ -209,6 +209,52 @@
   var REACT_SETTLE_MS = 150 // let Meet register the reaction before the tray collapses
   var REACT_BUDGET_MS = 1800 // stay under the plugin's 2 s result timeout
 
+  // The chat message box. Measured 2026-11-05 (Chrome, panel open): a textarea[jsname="YPqjbf"]
+  // inside the panel container div[data-panel-id="2"] (jsname b0t70b, not a button); the chat
+  // button reports aria-expanded="true" while the panel is open. The panel also holds a
+  // contenteditable combobox that is NOT the message box, so the fallback takes textareas only.
+  var CHAT_INPUT = ['textarea[jsname="YPqjbf"]', '[data-panel-id="2"]:not(button) textarea']
+  var CHAT_FOCUS_TRIES = 10
+  var CHAT_FOCUS_WAIT_MS = 100
+
+  function findChatInput(doc) {
+    for (var i = 0; i < CHAT_INPUT.length; i++) {
+      var el = doc.querySelector(CHAT_INPUT[i])
+      if (el) return el
+    }
+    return null
+  }
+
+  // aria-expanded on the chat button when Meet sets it; without it, a message box in the page.
+  function chatOpen(doc, found) {
+    var v = found.el.getAttribute('aria-expanded')
+    if (v === 'true') return true
+    if (v === 'false') return false
+    return findChatInput(doc) !== null
+  }
+
+  // Chat key. `foreground` (set by the background worker, never on the wire) says whether the
+  // call was already the focused tab of the focused window before the key was pressed. Open
+  // chat in front: close it. Otherwise open it if needed and put the cursor in the message box,
+  // retrying until the box exists and actually holds focus. Focus is best effort: the panel
+  // opening is the result, so a box that never takes focus is still ok.
+  async function runChat(doc, found, foreground, sleep) {
+    if (chatOpen(doc, found)) {
+      if (foreground) { found.el.click(); return { ok: true } }
+    } else {
+      found.el.click()
+    }
+    for (var n = 0; n < CHAT_FOCUS_TRIES; n++) {
+      var input = findChatInput(doc)
+      if (input) {
+        input.focus()
+        if (doc.activeElement === input) return { ok: true }
+      }
+      await sleep(CHAT_FOCUS_WAIT_MS)
+    }
+    return { ok: true }
+  }
+
   function realSleep(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms) })
   }
@@ -274,6 +320,7 @@
 
     var found = findControl(doc, control, ctx)
     if (!found) return fail(miss)
+    if (control === 'chat') return runChat(doc, found, cmd.foreground !== false, sleep)
     if (op !== 'toggle' && STATE_RULES[control]) {
       var cur = STATE_RULES[control](found)
       if (cur === 'unknown') return fail(miss)
