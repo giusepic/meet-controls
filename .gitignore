@@ -7,12 +7,18 @@ meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/logs/
 # Packed artifacts (npm run pack)
 dist/
 
-# Local-only working notes
+# Private working files. docs/ is public; everything below stays out of the repo.
+# Synced between the maintainer's machines: agent instructions, memory, docs-private/.
 CLAUDE.md
 MEMORY.md
 MEMORY-ARCHIVE.md
-dev-notes/
-Resources/
+/docs-private/
+# Never leaves the machine it was written on.
+CLAUDE-INTERNAL.md
+MEMORY-INTERNAL.md
+/docs-local/
+# Tool scratch
+.superpowers/
 
 # OS cruft
 .DS_Store
