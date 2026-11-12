@@ -32,12 +32,8 @@
   <tbody>
     <tr valign="top">
       <td align="center" width="112" nowrap>
-        <img src="docs/readme/mic-on.svg" width="30" height="33" alt="Mic on" title="Mic on">
-        <img src="docs/readme/camera-on.svg" width="30" height="33" alt="Camera on" title="Camera on">
-        <img src="docs/readme/hand-lowered.svg" width="30" height="33" alt="Hand lowered" title="Hand lowered">
-        <br>
         <img src="docs/readme/mic-muted.svg" width="30" height="30" alt="Mic muted" title="Mic muted">
-        <img src="docs/readme/camera-off.svg" width="30" height="30" alt="Camera off" title="Camera off">
+        <img src="docs/readme/camera-on.svg" width="30" height="30" alt="Camera on" title="Camera on">
         <img src="docs/readme/hand-raised.svg" width="30" height="30" alt="Hand raised" title="Hand raised">
       </td>
       <td>
