@@ -4,8 +4,6 @@
   Meet Controls
 </h1>
 
----
-
 <p align="center">Control Google Meet from your Stream Deck.</p>
 
 <p align="center">
