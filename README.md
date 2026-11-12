@@ -4,8 +4,6 @@
   Meet Controls
 </h1>
 
----
-
 <p align="center">Control Google Meet from your Stream Deck.</p>
 
 <p align="center">
@@ -31,7 +29,7 @@
 <table cellpadding="8" cellspacing="0">
   <tbody>
     <tr valign="top">
-      <td align="center" width="112" nowrap>
+      <td align="center" width="144" nowrap>
         <img src="docs/readme/mic-muted.svg" width="30" height="30" alt="Mic muted" title="Mic muted">
         <img src="docs/readme/camera-on.svg" width="30" height="30" alt="Camera on" title="Camera on">
         <img src="docs/readme/hand-raised.svg" width="30" height="30" alt="Hand raised" title="Hand raised">
