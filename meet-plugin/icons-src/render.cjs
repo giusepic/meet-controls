@@ -3,7 +3,8 @@
 // Each SVG is a white glyph on transparent, 24x24 viewBox. Per action it writes:
 //   icon.png 20, icon@2x.png 40   white glyph on transparent (action list)
 //   key.png 72, key@2x.png 144    glyph on a dark rounded square (default key image)
-// Plus the category icon (28 / 56) and the plugin icon (256 / 512).
+// Plus the category icon (28 / 56). The full-colour plugin icon (plugin.svg) is rendered by
+// scripts/render-app-icons.mjs at the repo root, with the extension icons.
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,8 +20,6 @@ for (const n of actions) {
   jobs.push([n, `actions/${n}/key`, 72, true], [n, `actions/${n}/key@2x`, 144, true]);
 }
 jobs.push(['category', 'plugin/category-icon', 28, false], ['category', 'plugin/category-icon@2x', 56, false]);
-jobs.push(['plugin', 'plugin/marketplace', 256, true], ['plugin', 'plugin/marketplace@2x', 512, true]);
-
 async function shot(win, html, size) {
   win.setContentSize(size, size);
   await win.loadURL('data:text/html;base64,' + Buffer.from(html).toString('base64'));
