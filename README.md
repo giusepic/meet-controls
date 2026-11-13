@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="meet-extension/icons/icon-128.png" width="64" height="64" alt="">
+  <img src="meet-extension/icons/icon.svg" width="112" height="112" alt="">
   <br>
   Meet Controls
 </h1>
