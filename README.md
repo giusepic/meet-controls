@@ -28,7 +28,7 @@
 
 <table cellpadding="8" cellspacing="0">
   <tbody>
-    <tr valign="top">
+    <tr valign="middle">
       <td align="center" width="144" nowrap>
         <img src="docs/readme/mic-muted.svg" width="30" height="30" alt="Mic muted" title="Mic muted">
         <img src="docs/readme/camera-on.svg" width="30" height="30" alt="Camera on" title="Camera on">
@@ -39,7 +39,7 @@
         Mute, switch off your camera, or raise your hand without switching to Meet. The keys update to show the live state.
       </td>
     </tr>
-    <tr valign="top">
+    <tr valign="middle">
       <td align="center" nowrap>
         <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/chat/key@2x.png" width="30" height="30" alt="Chat">
         <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/react/key@2x.png" width="30" height="30" alt="Reaction">
@@ -50,7 +50,7 @@
         Press Chat to bring Meet forward and put the cursor in the message box. Send an emoji reaction you choose or open the participant list.
       </td>
     </tr>
-    <tr valign="top">
+    <tr valign="middle">
       <td align="center" nowrap>
         <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/open/key@2x.png" width="30" height="30" alt="Start new meeting">
         <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/fullscreen/key@2x.png" width="30" height="30" alt="Full screen">
