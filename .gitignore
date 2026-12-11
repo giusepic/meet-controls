@@ -16,7 +16,6 @@ MEMORY-ARCHIVE.md
 # Never leaves the machine it was written on.
 CLAUDE-INTERNAL.md
 MEMORY-INTERNAL.md
-/docs-local/
 # Tool scratch
 .superpowers/
 
