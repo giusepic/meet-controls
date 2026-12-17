@@ -1,0 +1,3 @@
+# Files `streamdeck pack` leaves out of the .streamDeckPlugin, on top of its own defaults.
+.DS_Store
+logs/
