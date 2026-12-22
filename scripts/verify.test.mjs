@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, realpathSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, realpathSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,9 @@ import {
   parseSwiftTestSummary,
   judgeLayer,
   loadLayers,
+  withoutTestFilters,
+  killTree,
+  runLayer,
 } from "./verify.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,7 +25,7 @@ const nodeSummary = (tests, pass, fail, skipped = 0) =>
 
 test("parseNodeTestSummary sums two concatenated summaries", () => {
   const text = nodeSummary(3, 3, 0) + "some output\n" + nodeSummary(4, 3, 1);
-  assert.deepEqual(parseNodeTestSummary(text), { tests: 7, pass: 6, fail: 1, skipped: 0, blocks: 2 });
+  assert.deepEqual(parseNodeTestSummary(text), { tests: 7, pass: 6, fail: 1, skipped: 0, cancelled: 0, blocks: 2 });
 });
 
 test("parseNodeTestSummary sums skipped tests across summaries", () => {
@@ -33,7 +36,7 @@ test("parseNodeTestSummary sums skipped tests across summaries", () => {
 test("parseNodeTestSummary reads ANSI-coloured output", () => {
   const text =
     "\x1b[34mℹ tests 5\x1b[39m\n\x1b[34mℹ pass 5\x1b[39m\n\x1b[34mℹ fail 0\x1b[39m\n";
-  assert.deepEqual(parseNodeTestSummary(text), { tests: 5, pass: 5, fail: 0, skipped: 0, blocks: 1 });
+  assert.deepEqual(parseNodeTestSummary(text), { tests: 5, pass: 5, fail: 0, skipped: 0, cancelled: 0, blocks: 1 });
 });
 
 test("parseNodeTestSummary returns zeros when there is no summary", () => {
@@ -42,22 +45,23 @@ test("parseNodeTestSummary returns zeros when there is no summary", () => {
     pass: 0,
     fail: 0,
     skipped: 0,
+    cancelled: 0,
     blocks: 0,
   });
 });
 
 // ---------- parseSwiftTestSummary ----------
 
-test("parseSwiftTestSummary takes the last XCTest Executed line", () => {
+test("parseSwiftTestSummary takes the line that closes the whole XCTest run", () => {
   const text =
     "Test Suite 'A' passed.\n\t Executed 4 tests, with 0 failures (0 unexpected) in 0.1 seconds\n" +
     "Test Suite 'All tests' failed.\n\t Executed 12 tests, with 1 failure (1 unexpected) in 0.3 seconds\n";
-  assert.deepEqual(parseSwiftTestSummary(text), { tests: 12, failures: 1 });
+  assert.deepEqual(parseSwiftTestSummary(text), { tests: 12, failures: 1, skipped: 0 });
 });
 
 test("parseSwiftTestSummary reads a swift-testing passed summary", () => {
   const text = "✔ Test run with 9 tests in 2 suites passed after 0.1 seconds.\n";
-  assert.deepEqual(parseSwiftTestSummary(text), { tests: 9, failures: 0 });
+  assert.deepEqual(parseSwiftTestSummary(text), { tests: 9, failures: 0, skipped: 0 });
 });
 
 test("parseSwiftTestSummary reads a swift-testing failed summary", () => {
@@ -225,6 +229,7 @@ function runCli(args, opts = {}) {
   return spawnSync(process.execPath, [opts.script ?? script, ...args], {
     encoding: "utf8",
     cwd: opts.cwd,
+    env: opts.env,
     timeout: 60000,
   });
 }
@@ -275,11 +280,11 @@ test("CLI: a missing npm script is reported as 'missing command'", () => {
 test("CLI: stops at the first failing layer", () => {
   const cfg = makeConfig([
     { name: "first", run: `node -e "process.exit(1)"`, kind: "exit-code" },
-    { name: "second", run: `node -e "console.log('MARKER_SECOND_RAN')"`, kind: "exit-code" },
+    { name: "second", run: `node -e "require('fs').writeFileSync('second-ran', '')"`, kind: "exit-code" },
   ]);
   const r = runCli(["fast", "--config", cfg]);
   assert.equal(r.status, 1);
-  assert.ok(!r.stdout.includes("MARKER_SECOND_RAN"));
+  assert.ok(!existsSync(join(dirname(cfg), "second-ran")), "the second layer ran");
 });
 
 test("CLI: a hung layer times out, is killed, and the run ends quickly", () => {
@@ -341,4 +346,326 @@ test("CLI: run from a subdirectory resolves the repo root config and cwd", () =>
   });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /verify fast: 1 layers/);
+});
+
+// ---------- false passes ----------
+
+// Output lines as `swift test` really prints them.
+const xctestRun = (executed, skipped = 0) =>
+  `Test Suite 'All tests' passed at 2030-01-01 10:00:00.000.\n\t Executed ${executed} tests, with ` +
+  (skipped ? `${skipped} test${skipped > 1 ? "s" : ""} skipped and ` : "") +
+  "0 failures (0 unexpected) in 0.002 (0.012) seconds\n";
+const swiftTestingRun = (n) => `✔ Test run with ${n} tests in 1 suite passed after 0.001 seconds.\n`;
+const swiftLayer = { name: "h", run: "h", kind: "swift-test" };
+
+test("CLI: a test-name filter in NODE_OPTIONS cannot hide a failing test", () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-filter-"));
+  writeFileSync(
+    join(dir, "a.test.mjs"),
+    'import { test } from "node:test";\ntest("boom", () => { throw new Error("boom"); });\n',
+  );
+  const cfg = join(dir, "package.json");
+  const layer = { name: "unit", run: "node --test a.test.mjs", kind: "node-test" };
+  writeFileSync(cfg, JSON.stringify({ verify: { fast: [layer] } }));
+  for (const options of [
+    "--test-name-pattern=matches_nothing",
+    '--test-name-pattern "matches nothing"',
+    "--test_name_pattern=matches_nothing",
+    "--test-skip-pattern=boom",
+    "--test-only",
+  ]) {
+    const env = { ...process.env, NODE_OPTIONS: options };
+    delete env.NODE_TEST_CONTEXT;
+    const r = runCli(["fast", "--config", cfg], { env });
+    assert.equal(r.status, 1, `${options}\n${r.stdout}${r.stderr}`);
+  }
+});
+
+test("withoutTestFilters keeps every other NODE_OPTIONS entry", () => {
+  assert.equal(
+    withoutTestFilters('--max-old-space-size=4096 --test-name-pattern "a b" --require "./x y.js" --test-only'),
+    '--max-old-space-size=4096 --require "./x y.js"',
+  );
+});
+
+test("judgeLayer: a summary without a 'fail' line is 'incomplete test summary'", () => {
+  assert.equal(judgeLayer(nodeLayer, 0, "ℹ tests 3\nℹ pass 3\n").reason, "incomplete test summary");
+  const second = nodeSummary(3, 3, 0) + "ℹ tests 2\nℹ pass 2\n";
+  assert.equal(judgeLayer(nodeLayer, 0, second).reason, "incomplete test summary");
+});
+
+test("loadLayers: full throws when the fast or full list is missing or empty", () => {
+  assert.throws(() => loadLayers({ verify: { fast: [L("a")] } }, "full"), /"full"/);
+  assert.throws(() => loadLayers({ verify: { fast: [L("a")], full: [] } }, "full"), /"full"/);
+  assert.throws(() => loadLayers({ verify: { full: [L("a")] } }, "full"), /"fast"/);
+  assert.throws(() => loadLayers({ verify: { fast: [], full: [L("a")] } }, "full"), /"fast"/);
+});
+
+test("judgeLayer: skipped XCTest tests are 'skipped tests'", () => {
+  const out = xctestRun(3, 1) + xctestRun(0);
+  assert.equal(judgeLayer(swiftLayer, 0, out).reason, "skipped tests");
+});
+
+test("judgeLayer: skipped Swift Testing tests and suites are 'skipped tests'", () => {
+  for (const line of [
+    "➜ Test skippedNoReason() skipped.",
+    '➜ Test skippedCases(_:) skipped: "cases"',
+    '➜ Test "Named display" skipped: "no hardware"',
+    '➜ Suite Off skipped: "whole suite"',
+  ]) {
+    const out = `${line}\n${swiftTestingRun(6)}`;
+    assert.equal(judgeLayer(swiftLayer, 0, out).reason, "skipped tests", line);
+  }
+});
+
+test("judgeLayer: a Swift test whose name mentions skipping is not a skip", () => {
+  const out = '✔ Test "a skipped: frame is dropped" passed after 0.001 seconds.\n' + swiftTestingRun(1);
+  assert.equal(judgeLayer(swiftLayer, 0, out).reason, "ok");
+});
+
+test("judgeLayer: a missing command is caught even when the shell exits 0", () => {
+  const layer = { name: "b", run: "b", kind: "exit-code" };
+  for (const line of [
+    "sh: missing_command: command not found",
+    "/bin/sh: line 1: missing_command: command not found",
+    "sh: 1: missing_command: not found",
+    "'missing_command' is not recognized as an internal or external command,\r",
+    'npm error Missing script: "x"',
+  ]) {
+    assert.equal(judgeLayer(layer, 0, `${line}\n`).reason, "missing command", line);
+  }
+});
+
+test("CLI: 'missing_command; true' fails", () => {
+  const cfg = makeConfig([{ name: "m", run: "missing_command; true", kind: "exit-code" }]);
+  const r = runCli(["fast", "--config", cfg]);
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /missing command/);
+});
+
+test("loadLayers throws on a whitespace-only name or run", () => {
+  assert.throws(() => loadLayers({ verify: { fast: [{ name: "a", run: "  \t", kind: "exit-code" }] } }, "fast"), /run/);
+  assert.throws(() => loadLayers({ verify: { fast: [{ name: " ", run: "x", kind: "exit-code" }] } }, "fast"), /name/);
+});
+
+// ---------- other runner guarantees ----------
+
+test("judgeLayer: swift-test adds every XCTest and Swift Testing run", () => {
+  const out = xctestRun(3) + xctestRun(0) + swiftTestingRun(0) + swiftTestingRun(6);
+  assert.deepEqual(judgeLayer(swiftLayer, 0, out), { ok: true, count: 9, reason: "ok" });
+});
+
+test("judgeLayer: a Swift Testing run after an empty XCTest summary is not 'zero tests'", () => {
+  const out = xctestRun(0) + swiftTestingRun(4);
+  assert.deepEqual(judgeLayer(swiftLayer, 0, out), { ok: true, count: 4, reason: "ok" });
+});
+
+test("package.json: no layer goes through npm to find a tool", () => {
+  // `npm exec` and `npx` ask the registry for a tool that isn't installed, even when told not to
+  // install it. A layer runs the installed file instead.
+  const pkg = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8"));
+  for (const { name, run } of loadLayers(pkg, "full")) {
+    assert.doesNotMatch(run, /\bnpx\b|\bnpm\b.*\bexec\b/, name);
+  }
+});
+
+const PIPED_RUN = /npm run [^`\n]*\|\s*grep/g;
+const keepsExitStatus = (doc) =>
+  !/grep -E/.test(doc) ||
+  ((doc.match(PIPED_RUN) ?? []).length > 0 &&
+    [...doc.matchAll(PIPED_RUN)].every((m) => doc.slice(0, m.index).endsWith("set -o pipefail; ")));
+
+test("AGENTS.md: a piped test run keeps the exit status of the run", () => {
+  assert.ok(keepsExitStatus(readFileSync(join(here, "..", "AGENTS.md"), "utf8")));
+});
+
+test("the AGENTS.md check rejects a grep that hides the exit status", () => {
+  assert.ok(!keepsExitStatus('`npm run verify | grep -E "^x"`'));
+  assert.ok(!keepsExitStatus('end it with `grep -E "^x"`, after `set -o pipefail`'));
+  assert.ok(keepsExitStatus('`set -o pipefail; npm run verify:full | grep -E "^x"`'));
+});
+
+test("killTree kills the process group, or the whole tree on Windows", () => {
+  const calls = [];
+  const fake = {
+    kill: (pid, signal) => calls.push([pid, signal]),
+    run: (command, args) => calls.push([command, ...args]),
+  };
+  killTree(123, { ...fake, platform: "darwin" });
+  killTree(123, { ...fake, platform: "win32" });
+  assert.deepEqual(calls, [[-123, "SIGKILL"], ["taskkill", "/pid", "123", "/t", "/f"]]);
+});
+
+test("CLI: failure output shows the last 40 log lines", () => {
+  const cfg = makeConfig([
+    {
+      name: "long",
+      run: `node -e "for (let i = 1; i <= 60; i++) console.log('line-' + i); process.exit(1)"`,
+      kind: "exit-code",
+    },
+  ]);
+  const shown = runCli(["fast", "--config", cfg]).stdout.split("\n").filter((l) => l.startsWith("line-"));
+  assert.equal(shown.length, 40);
+  assert.equal(shown[0], "line-21");
+});
+
+test("CLI: a timeout kills the layer's child processes too", async () => {
+  const cfg = makeConfig([
+    { name: "tree", run: "node parent.cjs", kind: "exit-code", timeoutSeconds: 1 },
+  ]);
+  const dir = dirname(cfg);
+  writeFileSync(
+    join(dir, "parent.cjs"),
+    "const c = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore' });\n" +
+      "require('fs').writeFileSync('child.pid', String(c.pid));\n" +
+      "setTimeout(() => {}, 30000);\n",
+  );
+  assert.match(runCli(["fast", "--config", cfg]).stdout, /timeout/);
+  const pid = Number(readFileSync(join(dir, "child.pid"), "utf8"));
+  const alive = () => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  for (let i = 0; i < 20 && alive(); i++) await new Promise((r) => setTimeout(r, 100));
+  const survived = alive();
+  if (survived) process.kill(pid, "SIGKILL");
+  assert.ok(!survived, "the child process outlived the timeout");
+});
+
+test("CLI: a test filter in npm's node-options cannot hide a failing test", () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-npmrc-"));
+  writeFileSync(
+    join(dir, "a.test.mjs"),
+    'import { test } from "node:test";\ntest("boom", () => { throw new Error("boom"); });\n',
+  );
+  const cfg = join(dir, "package.json");
+  const layer = { name: "unit", run: "npm test", kind: "node-test" };
+  writeFileSync(cfg, JSON.stringify({ scripts: { test: "node --test a.test.mjs" }, verify: { fast: [layer] } }));
+  const filter = "--test-name-pattern=matches_nothing";
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  delete env.NODE_OPTIONS;
+  delete env.npm_config_node_options;
+
+  const fromEnv = runCli(["fast", "--config", cfg], { env: { ...env, npm_config_node_options: filter } });
+  assert.equal(fromEnv.status, 1, fromEnv.stdout);
+
+  writeFileSync(join(dir, ".npmrc"), `node-options=${filter}\n`);
+  const fromFile = runCli(["fast", "--config", cfg], { env });
+  assert.equal(fromFile.status, 1, fromFile.stdout);
+});
+
+test("judgeLayer: a missing file invoked by path is caught when the shell exits 0", () => {
+  const layer = { name: "b", run: "b", kind: "exit-code" };
+  for (const line of [
+    "sh: ./missing_command: No such file or directory",
+    "/bin/sh: line 1: ./node_modules/.bin/tsc: No such file or directory",
+    "sh: ./tool.sh: Permission denied",
+    "The system cannot find the path specified.\r",
+  ]) {
+    assert.equal(judgeLayer(layer, 0, `${line}\n`).reason, "missing command", line);
+  }
+  assert.equal(judgeLayer(layer, 0, "cat: ./optional: No such file or directory\n").reason, "ok");
+});
+
+test("judgeLayer: a cancelled test is 'cancelled tests'", () => {
+  const out = "ℹ tests 1\nℹ pass 0\nℹ fail 0\nℹ cancelled 1\nℹ skipped 0\n";
+  assert.equal(judgeLayer(nodeLayer, 0, out).reason, "cancelled tests");
+});
+
+test("killTree reports a taskkill that failed", () => {
+  const win = (result) => killTree(123, { platform: "win32", run: () => result });
+  assert.equal(win({ status: 0 }), true);
+  assert.equal(win({ status: 1 }), false);
+  assert.equal(win({ status: null, error: new Error("ENOENT") }), false);
+});
+
+test("runLayer ends even when the process tree cannot be killed", { timeout: 10000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-stuck-"));
+  await assertEndsDespite(dir, () => false);
+});
+
+test("runLayer ends even when killing the process tree throws", { timeout: 10000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-eperm-"));
+  await assertEndsDespite(dir, () => {
+    throw Object.assign(new Error("not permitted"), { code: "EPERM" });
+  });
+});
+
+/** Runs a hung layer whose kill does not work, then cleans the process up. */
+async function assertEndsDespite(dir, failingKill) {
+  const layer = { name: "stuck", run: 'node -e "setTimeout(()=>{},30000)"', kind: "exit-code", timeoutSeconds: 1 };
+  let pid;
+  const kill = (p) => {
+    pid = p;
+    return failingKill();
+  };
+  const start = Date.now();
+  const result = await runLayer(layer, dir, join(dir, "log"), { kill });
+  try {
+    process.kill(process.platform === "win32" ? pid : -pid, "SIGKILL");
+  } catch {
+    // already gone
+  }
+  assert.ok(pid, "the injected kill was not used");
+  assert.equal(result.timedOut, true);
+  assert.ok(Date.now() - start < 8000, "waited for the process to end by itself");
+}
+
+test("withoutTestFilters drops every test-runner option, however it is written", () => {
+  for (const option of [
+    "--test-rerun-failures=state.json",
+    "--test-rerun-failures state.json",
+    '"--test-name-\\pattern=x"',
+    '"--test-name-patter\\n=x"',
+    "--test-reporter=dot",
+  ]) {
+    assert.equal(withoutTestFilters(`--no-warnings ${option} --trace-warnings`), "--no-warnings --trace-warnings", option);
+  }
+  assert.equal(withoutTestFilters("--test-only --no-warnings"), "--no-warnings");
+});
+
+test("CLI: an upper-case NPM_CONFIG_NODE_OPTIONS cannot hide a failing test", () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-upper-"));
+  writeFileSync(
+    join(dir, "a.test.mjs"),
+    'import { test } from "node:test";\ntest("boom", () => { throw new Error("boom"); });\n',
+  );
+  const cfg = join(dir, "package.json");
+  const layer = { name: "unit", run: "npm test", kind: "node-test" };
+  writeFileSync(cfg, JSON.stringify({ scripts: { test: "node --test a.test.mjs" }, verify: { fast: [layer] } }));
+  const env = { ...process.env, NPM_CONFIG_NODE_OPTIONS: "--test-name-pattern=matches_nothing" };
+  delete env.NODE_TEST_CONTEXT;
+  delete env.NODE_OPTIONS;
+  delete env.npm_config_node_options;
+  const r = runCli(["fast", "--config", cfg], { env });
+  assert.equal(r.status, 1, r.stdout);
+});
+
+test("judgeLayer: a missing command is caught behind a prefix or through env", () => {
+  const layer = { name: "b", run: "b", kind: "exit-code" };
+  for (const line of [
+    "checking: /bin/sh: missing_command: command not found",
+    "Running checks... sh: ./missing_command: No such file or directory",
+    "env: missing_command: No such file or directory",
+  ]) {
+    assert.equal(judgeLayer(layer, 0, `${line}\n`).reason, "missing command", line);
+  }
+  const named = "✔ reports 'sh: x: command not found' (0.04ms)\n";
+  assert.equal(judgeLayer(layer, 0, named).reason, "ok");
+});
+
+test("judgeLayer: each summary needs its own 'fail' line", () => {
+  const out = "ℹ tests 2\nℹ pass 2\nℹ fail 0\nℹ fail 0\nℹ tests 3\nℹ pass 3\n";
+  assert.equal(judgeLayer(nodeLayer, 0, out).reason, "incomplete test summary");
+});
+
+test("judgeLayer: an XCTest skip counts even without the suite headers", () => {
+  const out =
+    "Executed 2 tests, with 1 test skipped and 0 failures\nExecuted 1 test, with 0 failures\n";
+  assert.equal(judgeLayer(swiftLayer, 0, out).reason, "skipped tests");
 });
