@@ -1,20 +1,11 @@
-# Private working files: agent instructions, memory, docs-private/. docs/ is published.
+# Private: agent instructions, memory, docs-private/
 CLAUDE.md
 MEMORY.md
 MEMORY-ARCHIVE.md
 /docs-private/
 
-# Dependencies and plugin build output (sources are tracked)
 node_modules/
-stream-deck-plugin/node_modules/
-stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/bin/
-stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/logs/
-
-# Packed artifacts (npm run pack)
 dist/
-
-# Tool scratch (also in the maintainer's global ignore)
-.superpowers/
-
-# OS cruft
+stream-deck-plugin/*.sdPlugin/bin/
+stream-deck-plugin/*.sdPlugin/logs/
 .DS_Store
