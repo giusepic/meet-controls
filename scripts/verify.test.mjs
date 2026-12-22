@@ -112,6 +112,15 @@ test("judgeLayer: command not found is 'missing command'", () => {
   assert.equal(r.reason, "missing command");
 });
 
+test("judgeLayer: passing test names that mention missing commands do not mask a real failure", () => {
+  const output =
+    "✔ judgeLayer: npm Missing script is 'missing command' (0.05ms)\n" +
+    "✔ judgeLayer: command not found is 'missing command' (0.04ms)\n" +
+    "✖ something real (0.10ms)\n" +
+    nodeSummary(3, 2, 1);
+  assert.equal(judgeLayer(nodeLayer, 1, output).reason, "exit 1");
+});
+
 test("judgeLayer: null exit is 'killed'", () => {
   assert.equal(judgeLayer(nodeLayer, null, "").reason, "killed");
 });
