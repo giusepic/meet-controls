@@ -25,8 +25,8 @@ npm run pack                 # dist/MeetControls-<v>.streamDeckPlugin + dist/Mee
   zero tests. `verify:full` builds but never packs.
 - Run `npm run verify:full` before every `npm run pack`.
 - **Never pipe a test or verify run through `tail` or `head`.** It can hang for minutes and look like
-  a wedged suite. Run it bare, or filter it with `grep` after `set -o pipefail`, so that the exit
-  status is still the run's and not `grep`'s:
+  a wedged suite. Run it bare, or filter it with `grep` after `set -o pipefail`, so that a failing
+  run can't look like a pass:
   `set -o pipefail; npm run verify:full | grep -E "^(✓|✗|verify )"`.
 - `scripts/verify.mjs` is byte-identical in every sibling repo. Change it in all of them together.
 - If every e2e test fails with "Executable doesn't exist … ms-playwright", the browser cache was

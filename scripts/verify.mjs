@@ -51,34 +51,44 @@ export function parseSwiftTestSummary(text) {
   return {
     tests: sum(xc, (m) => Number(m[1])) + sum(st, (m) => Number(m[1])),
     failures: sum(xc, (m) => Number(m[3])) + sum(st, (m) => (m[2] === "passed" ? 0 : 1)),
-    skipped: sum(xc, (m) => Number(m[2] ?? 0)) + stSkipped,
+    // Every "Executed" line is searched: a skip must not get lost with a line that isn't counted.
+    skipped: sum([...clean.matchAll(new RegExp(executed, "g"))], (m) => Number(m[2] ?? 0)) + stSkipped,
   };
 }
 
 // Real npm and shell error lines only. Anchored so a passing test whose *name* mentions a missing
 // command (the runner's own tests do) cannot mask a genuine failure.
 const MISSING_COMMAND = /^npm (?:error|ERR!) [Mm]issing script:|: command not found$/m;
+
 // A layer can swallow the failure (`nope; true`), so exit 0 is checked too. Stricter than the
-// pattern above: the line must be the shell's own, or passing output that quotes one would fail.
-const MISSING_COMMAND_AT_EXIT_0 =
-  /^npm (?:error|ERR!) [Mm]issing script:|^(?:\S*sh): (?:(?:line )?\d+: )?.+: (?:command )?not found\r?$|^(?:\S*sh): (?:(?:line )?\d+: )?[^:\n]*\/[^:\n]*: (?:No such file or directory|Permission denied)\r?$|^'.+' is not recognized as an internal or external command|^The system cannot find the path specified\./m;
+// pattern above: the line must end as the shell's own message does, and may have other output
+// before it. This reads messages, so a layer that hides them (`nope 2>/dev/null; true`) passes.
+const SHELL = String.raw`\b(?:ba|da)?sh: (?:(?:line )?\d+: )?`;
+const MISSING_COMMAND_AT_EXIT_0 = new RegExp(
+  [
+    String.raw`^npm (?:error|ERR!) [Mm]issing script:`,
+    String.raw`${SHELL}.+: (?:command )?not found\r?$`,
+    String.raw`${SHELL}[^:\n]*\/[^:\n]*: (?:No such file or directory|Permission denied)\r?$`,
+    String.raw`^env: .+: No such file or directory\r?$`,
+    String.raw`^'.+' is not recognized as an internal or external command`,
+    String.raw`^The system cannot find the path specified\.`,
+  ].join("|"),
+  "m",
+);
 
-// Test filters inherited from the environment would let a run skip tests and still report a pass.
-const FILTER_WITH_VALUE = ["--test-name-pattern", "--test-skip-pattern", "--test-shard"];
-const FILTER_ALONE = ["--test-only"];
-
-/** NODE_OPTIONS without the test-runner filters; everything else is kept as written. */
+/**
+ * NODE_OPTIONS without any test-runner option. One inherited from the environment can filter tests
+ * out, or replay an earlier pass, and still report success. Everything else is kept as written.
+ */
 export function withoutTestFilters(options) {
   const words = options.match(/(?:[^\s"]|"(?:\\.|[^"\\])*")+/g) ?? [];
   const kept = [];
   for (let i = 0; i < words.length; i++) {
-    const [flag] = words[i].replaceAll('"', "").split("=");
-    const name = flag.replaceAll("_", "-"); // node accepts either spelling
-    if (FILTER_WITH_VALUE.includes(name)) {
-      if (!words[i].includes("=")) i++; // the value is the next word
-    } else if (!FILTER_ALONE.includes(name)) {
-      kept.push(words[i]);
-    }
+    // Inside quotes node reads a backslash as "take the next character".
+    const word = words[i].replace(/"((?:\\.|[^"\\])*)"/g, (_, inner) => inner.replace(/\\(.)/g, "$1"));
+    const flag = word.split("=")[0].replaceAll("_", "-"); // node accepts either spelling
+    if (!flag.startsWith("--test")) kept.push(words[i]);
+    else if (!word.includes("=") && words[i + 1] && !words[i + 1].startsWith("-")) i++; // its value
   }
   return kept.join(" ");
 }
@@ -99,7 +109,8 @@ export function judgeLayer(layer, exitCode, output) {
     const s = parseNodeTestSummary(output);
     if (s.blocks === 0) return fail("no test summary");
     // Every run that reports a test count must also say how many failed.
-    if ([...stripAnsi(output).matchAll(/^ℹ fail \d+/gm)].length < s.blocks) {
+    const runs = stripAnsi(output).split(/^(?=ℹ tests \d)/m).filter((part) => part.startsWith("ℹ tests "));
+    if (!runs.every((run) => /^ℹ fail \d+/m.test(run))) {
       return fail("incomplete test summary");
     }
     if (s.tests === 0) return fail("zero tests");
@@ -175,7 +186,13 @@ function layerEnv() {
   const env = { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" };
   // npm's own node-options (environment or .npmrc) replaces NODE_OPTIONS in every nested npm, so
   // both are set. A single space overrides an .npmrc without adding any option.
-  const options = withoutTestFilters(env.npm_config_node_options?.trim() || env.NODE_OPTIONS || "");
+  // npm reads its variables in any case, so every spelling has to go.
+  let fromNpm = "";
+  for (const key of Object.keys(env).filter((k) => k.toLowerCase() === "npm_config_node_options")) {
+    fromNpm ||= env[key].trim();
+    delete env[key];
+  }
+  const options = withoutTestFilters(fromNpm || env.NODE_OPTIONS || "");
   env.NODE_OPTIONS = options;
   env.npm_config_node_options = options || " ";
   return env;
@@ -199,8 +216,8 @@ export function runLayer(layer, cwd, logPath, { kill = killTree } = {}) {
       let killed = true;
       try {
         killed = kill(child.pid);
-      } catch {
-        // already gone
+      } catch (error) {
+        killed = error.code === "ESRCH"; // already gone, so "close" is on its way
       }
       if (killed === false) {
         console.error(`verify: could not kill the process tree of "${layer.name}" (pid ${child.pid})`);
