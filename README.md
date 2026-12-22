@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="meet-extension/icons/icon.svg" width="160" height="160" alt="">
+  <img src="chrome-extension/icons/icon.svg" width="160" height="160" alt="">
   <br>
   Meet Controls
 </h1>
@@ -41,9 +41,9 @@
     </tr>
     <tr valign="middle">
       <td align="center" nowrap>
-        <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/chat/key@2x.png" width="30" height="30" alt="Chat">
-        <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/react/key@2x.png" width="30" height="30" alt="Reaction">
-        <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/people/key@2x.png" width="30" height="30" alt="People">
+        <img src="stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/chat/key@2x.png" width="30" height="30" alt="Chat">
+        <img src="stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/react/key@2x.png" width="30" height="30" alt="Reaction">
+        <img src="stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/people/key@2x.png" width="30" height="30" alt="People">
       </td>
       <td>
         <strong>Go straight to the conversation</strong><br>
@@ -52,9 +52,9 @@
     </tr>
     <tr valign="middle">
       <td align="center" nowrap>
-        <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/open/key@2x.png" width="30" height="30" alt="Start new meeting">
-        <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/fullscreen/key@2x.png" width="30" height="30" alt="Full screen">
-        <img src="meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/leave/key@2x.png" width="30" height="30" alt="Leave call">
+        <img src="stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/open/key@2x.png" width="30" height="30" alt="Start new meeting">
+        <img src="stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/fullscreen/key@2x.png" width="30" height="30" alt="Full screen">
+        <img src="stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/imgs/actions/leave/key@2x.png" width="30" height="30" alt="Leave call">
       </td>
       <td>
         <strong>Manage the call from your deck</strong><br>
@@ -82,7 +82,7 @@ Listings on the Elgato Marketplace and the Chrome Web Store are planned. Until t
 
 ### First use
 
-Reload any Meet tabs you already had open, then join a call. In the Stream Deck app, drag **Mic** from the **Google Meet** action group onto a key. Press it to toggle mute and watch the key update. See the [installation and troubleshooting guide](meet-extension/INSTALL.md) if you get stuck.
+Reload any Meet tabs you already had open, then join a call. In the Stream Deck app, drag **Mic** from the **Google Meet** action group onto a key. Press it to toggle mute and watch the key update. See the [installation and troubleshooting guide](chrome-extension/INSTALL.md) if you get stuck.
 
 ## How It Works
 

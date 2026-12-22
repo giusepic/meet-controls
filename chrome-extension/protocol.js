@@ -1,5 +1,5 @@
 // Wire contract between the extension and the Meet Controls plugin.
-// Pinned against meet-plugin's byte-identical copy of protocol-examples.json.
+// Pinned against stream-deck-plugin's byte-identical copy of protocol-examples.json.
 
 export const DEFAULT_PORT = 2395
 export const PROTOCOL = 1

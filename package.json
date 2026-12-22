@@ -3,9 +3,9 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "postinstall": "npm --prefix meet-plugin install",
-    "test": "node --test \"meet-extension/*.test.js\" && npm --prefix meet-plugin test",
-    "test:e2e": "npm --prefix meet-plugin run test:e2e",
+    "postinstall": "npm --prefix stream-deck-plugin install",
+    "test": "node --test \"chrome-extension/*.test.js\" && npm --prefix stream-deck-plugin test",
+    "test:e2e": "npm --prefix stream-deck-plugin run test:e2e",
     "pack": "node scripts/pack.mjs"
   },
   "devDependencies": {

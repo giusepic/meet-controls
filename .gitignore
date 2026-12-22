@@ -1,22 +1,19 @@
-# Dependencies and plugin build output (sources are tracked)
-node_modules/
-meet-plugin/node_modules/
-meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/bin/
-meet-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/logs/
-
-# Packed artifacts (npm run pack)
-dist/
-
-# Private working files. docs/ is public; everything below stays out of the repo.
-# Synced between the maintainer's machines: agent instructions, memory, docs-private/.
+# Private working files: agent instructions, memory, docs-private/. docs/ is published.
 CLAUDE.md
 MEMORY.md
 MEMORY-ARCHIVE.md
 /docs-private/
-# Never leaves the machine it was written on.
-CLAUDE-INTERNAL.md
-MEMORY-INTERNAL.md
-# Tool scratch
+
+# Dependencies and plugin build output (sources are tracked)
+node_modules/
+stream-deck-plugin/node_modules/
+stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/bin/
+stream-deck-plugin/com.giuseppedapolito.meetcontrols.sdPlugin/logs/
+
+# Packed artifacts (npm run pack)
+dist/
+
+# Tool scratch (also in the maintainer's global ignore)
 .superpowers/
 
 # OS cruft

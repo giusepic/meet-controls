@@ -15,9 +15,9 @@ Meet's page changes without notice, and Google rolls changes out gradually, so t
 
 1. **Get the evidence from a live call.** Join a call, open the extension popup and click **Copy diagnostics** (or ask the person who reported it to). The clipboard holds the diagnostics report plus a sanitised fixture.
 2. **Save the fixture.** Put the sanitised HTML in `fixtures/YYYY-MM-DD-<state>.html` (for example `2026-11-03-in-call-chat-moved.html`), and add a matching entry to `fixtures/expected.json` with the state you expect `readState` to return, including `missing` and `fallbacks`. The test that checks the folder and `expected.json` list the same files will fail until both exist.
-3. **Watch the test fail.** From the repo root run `node --test meet-extension/meet-dom.test.js`. The new fixture should fail for the reason the diagnostics report gave. If it passes, the expected entry is wrong or the problem is elsewhere.
+3. **Watch the test fail.** From the repo root run `node --test chrome-extension/meet-dom.test.js`. The new fixture should fail for the reason the diagnostics report gave. If it passes, the expected entry is wrong or the problem is elsewhere.
 4. **Fix `meet-dom.js`.** Add or adjust the locator for the failing control. Keep two locators per control where you can. Every control must still pass on every older fixture: both sides of a staged rollout stay supported.
-5. **Bump the patch version in both manifests.** `meet-extension/manifest.json` (`x.y.z`) and the plugin manifest (`x.y.z.0`). A version is never reused for different contents, and the pack script refuses to overwrite.
+5. **Bump the patch version in both manifests.** `chrome-extension/manifest.json` (`x.y.z`) and the plugin manifest (`x.y.z.0`). A version is never reused for different contents, and the pack script refuses to overwrite.
 6. **Run the checks.** `npm run test`, then `npm run test:e2e`.
 7. **Pack.** `npm run pack` writes both files to `dist/`. Publish the new extension zip; users replace the folder contents and click Reload on `chrome://extensions`.
 
