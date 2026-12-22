@@ -24,7 +24,7 @@ export function parseNodeTestSummary(text) {
   const sum = (key) =>
     [...clean.matchAll(new RegExp(`^ℹ ${key} (\\d+)`, "gm"))].reduce((n, m) => n + Number(m[1]), 0);
   const blocks = [...clean.matchAll(/^ℹ tests (\d+)/gm)].length;
-  return { tests: sum("tests"), pass: sum("pass"), fail: sum("fail"), blocks };
+  return { tests: sum("tests"), pass: sum("pass"), fail: sum("fail"), skipped: sum("skipped"), blocks };
 }
 
 /** The last XCTest "Executed N tests" line, else a swift-testing "Test run with N tests" line. */
@@ -63,6 +63,9 @@ export function judgeLayer(layer, exitCode, output) {
     if (s.blocks === 0) return fail("no test summary");
     if (s.tests === 0) return fail("zero tests");
     if (s.fail > 0) return fail("failures reported");
+    // A skipped test did not run: a guard that trips (a moved file, a missing browser) must not
+    // read as a pass. Node counts skipped tests inside `tests N`.
+    if (s.skipped > 0) return fail("skipped tests");
     return { ok: true, count: s.tests, reason: "ok" };
   }
 

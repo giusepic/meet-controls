@@ -15,20 +15,25 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, "verify.mjs");
 
-const nodeSummary = (tests, pass, fail) =>
-  `ℹ tests ${tests}\nℹ suites 0\nℹ pass ${pass}\nℹ fail ${fail}\n`;
+const nodeSummary = (tests, pass, fail, skipped = 0) =>
+  `ℹ tests ${tests}\nℹ suites 0\nℹ pass ${pass}\nℹ fail ${fail}\nℹ cancelled 0\nℹ skipped ${skipped}\n`;
 
 // ---------- parseNodeTestSummary ----------
 
 test("parseNodeTestSummary sums two concatenated summaries", () => {
   const text = nodeSummary(3, 3, 0) + "some output\n" + nodeSummary(4, 3, 1);
-  assert.deepEqual(parseNodeTestSummary(text), { tests: 7, pass: 6, fail: 1, blocks: 2 });
+  assert.deepEqual(parseNodeTestSummary(text), { tests: 7, pass: 6, fail: 1, skipped: 0, blocks: 2 });
+});
+
+test("parseNodeTestSummary sums skipped tests across summaries", () => {
+  const text = nodeSummary(3, 2, 0, 1) + nodeSummary(4, 2, 0, 2);
+  assert.equal(parseNodeTestSummary(text).skipped, 3);
 });
 
 test("parseNodeTestSummary reads ANSI-coloured output", () => {
   const text =
     "\x1b[34mℹ tests 5\x1b[39m\n\x1b[34mℹ pass 5\x1b[39m\n\x1b[34mℹ fail 0\x1b[39m\n";
-  assert.deepEqual(parseNodeTestSummary(text), { tests: 5, pass: 5, fail: 0, blocks: 1 });
+  assert.deepEqual(parseNodeTestSummary(text), { tests: 5, pass: 5, fail: 0, skipped: 0, blocks: 1 });
 });
 
 test("parseNodeTestSummary returns zeros when there is no summary", () => {
@@ -36,6 +41,7 @@ test("parseNodeTestSummary returns zeros when there is no summary", () => {
     tests: 0,
     pass: 0,
     fail: 0,
+    skipped: 0,
     blocks: 0,
   });
 });
@@ -90,6 +96,18 @@ test("judgeLayer: node-test reporting failures with exit 0 is 'failures reported
   const r = judgeLayer(nodeLayer, 0, nodeSummary(3, 2, 1));
   assert.equal(r.ok, false);
   assert.equal(r.reason, "failures reported");
+});
+
+test("judgeLayer: node-test with a skipped test is 'skipped tests'", () => {
+  const r = judgeLayer(nodeLayer, 0, nodeSummary(3, 2, 0, 1));
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "skipped tests");
+});
+
+test("judgeLayer: node-test where every test skipped is 'skipped tests'", () => {
+  const r = judgeLayer(nodeLayer, 0, nodeSummary(1, 0, 0, 1));
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "skipped tests");
 });
 
 test("judgeLayer: non-zero exit is 'exit <code>'", () => {
@@ -226,6 +244,19 @@ test("CLI: a zero-test layer fails with 'zero tests'", () => {
   const r = runCli(["fast", "--config", cfg]);
   assert.equal(r.status, 1);
   assert.match(r.stdout, /zero tests/);
+});
+
+test("CLI: a layer whose tests were skipped fails with 'skipped tests'", () => {
+  const cfg = makeConfig([
+    {
+      name: "skippy",
+      run: `node -e "console.log('ℹ tests 2');console.log('ℹ pass 1');console.log('ℹ fail 0');console.log('ℹ skipped 1')"`,
+      kind: "node-test",
+    },
+  ]);
+  const r = runCli(["fast", "--config", cfg]);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /skipped tests/);
 });
 
 test("CLI: a failing layer passes its exit code through", () => {
