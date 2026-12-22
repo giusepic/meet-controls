@@ -1,6 +1,7 @@
 // Socket lifecycle to the Stream Deck plugin: connect, hello on every open,
 // keepalive ping, backoff reconnect. Pure: everything environmental is injected.
-// The only destination is 127.0.0.1.
+// The only destination is 127.0.0.1. Runs in the service worker, never a content
+// script (ADR 0001); no other connection exists (ADR 0006).
 
 import { PROTOCOL, validatePluginMessage } from './protocol.js'
 

@@ -78,7 +78,7 @@ function pack() {
     const extTmp = join(scratch, `MeetControls-extension-${extVersion}.zip`);
     execFileSync(
       'zip',
-      ['-q', '-r', '-X', extTmp, '.', '-x', 'package.json', '*.test.js', 'fixtures/*', 'MAINTAINING.md', '*.DS_Store', 'icons/icon.svg', 'icons/toolbar.svg'],
+      ['-q', '-r', '-X', extTmp, '.', '-x', 'package.json', '*.test.js', 'fixtures/*', '*.DS_Store', 'icons/icon.svg', 'icons/toolbar.svg'],
       { cwd: extDir, stdio: 'inherit' },
     );
 

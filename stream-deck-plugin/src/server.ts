@@ -9,6 +9,7 @@ export type SocketLike = {
 
 // Any web page can open a WebSocket to loopback, so the Origin header is the
 // guard: only a browser extension origin is let in. A missing Origin is refused.
+// See docs/decisions/0002-reject-any-origin-but-chrome-extension.md.
 export function isAllowedOrigin(origin: string | undefined): boolean {
     return typeof origin === 'string' && origin.startsWith('chrome-extension://');
 }
