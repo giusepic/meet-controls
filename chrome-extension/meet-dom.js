@@ -5,7 +5,7 @@
 // Two independent locators per control. The jsname is primary; the fallback is
 // the Material Symbols ligature text (the icon name, rendered in English in every
 // UI locale), searched only inside the call-controls bar. Never aria-label text,
-// never position.
+// never position (ADR 0004). Diagnostics stay structural (ADR 0007).
 ;(function () {
   'use strict'
 
@@ -321,6 +321,7 @@
     var found = findControl(doc, control, ctx)
     if (!found) return fail(miss)
     if (control === 'chat') return runChat(doc, found, cmd.foreground !== false, sleep)
+    // on/off: read first; already there or unreadable means no click (ADR 0005).
     if (op !== 'toggle' && STATE_RULES[control]) {
       var cur = STATE_RULES[control](found)
       if (cur === 'unknown') return fail(miss)

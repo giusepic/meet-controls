@@ -41,6 +41,7 @@ test('the shipped manifest has no Nodejs.Debug key at all', () => {
     // "enabled"/"break" open a Node inspector on loopback in every user's plugin process. Any OTHER
     // string is passed to node as raw command-line arguments, so "disabled" makes node look for a script
     // called `disabled` and the plugin dies on launch (measured 2026-10-29). The only safe value is absence.
+    // ADR 0009.
     assert.equal(manifest.Nodejs.Debug, undefined);
 });
 
