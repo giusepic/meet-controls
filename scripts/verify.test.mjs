@@ -12,6 +12,7 @@ import {
   loadLayers,
   withoutTestFilters,
   killTree,
+  runLayer,
 } from "./verify.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -24,7 +25,7 @@ const nodeSummary = (tests, pass, fail, skipped = 0) =>
 
 test("parseNodeTestSummary sums two concatenated summaries", () => {
   const text = nodeSummary(3, 3, 0) + "some output\n" + nodeSummary(4, 3, 1);
-  assert.deepEqual(parseNodeTestSummary(text), { tests: 7, pass: 6, fail: 1, skipped: 0, blocks: 2 });
+  assert.deepEqual(parseNodeTestSummary(text), { tests: 7, pass: 6, fail: 1, skipped: 0, cancelled: 0, blocks: 2 });
 });
 
 test("parseNodeTestSummary sums skipped tests across summaries", () => {
@@ -35,7 +36,7 @@ test("parseNodeTestSummary sums skipped tests across summaries", () => {
 test("parseNodeTestSummary reads ANSI-coloured output", () => {
   const text =
     "\x1b[34mℹ tests 5\x1b[39m\n\x1b[34mℹ pass 5\x1b[39m\n\x1b[34mℹ fail 0\x1b[39m\n";
-  assert.deepEqual(parseNodeTestSummary(text), { tests: 5, pass: 5, fail: 0, skipped: 0, blocks: 1 });
+  assert.deepEqual(parseNodeTestSummary(text), { tests: 5, pass: 5, fail: 0, skipped: 0, cancelled: 0, blocks: 1 });
 });
 
 test("parseNodeTestSummary returns zeros when there is no summary", () => {
@@ -44,6 +45,7 @@ test("parseNodeTestSummary returns zeros when there is no summary", () => {
     pass: 0,
     fail: 0,
     skipped: 0,
+    cancelled: 0,
     blocks: 0,
   });
 });
@@ -458,17 +460,29 @@ test("judgeLayer: a Swift Testing run after an empty XCTest summary is not 'zero
   assert.deepEqual(judgeLayer(swiftLayer, 0, out), { ok: true, count: 4, reason: "ok" });
 });
 
-test("package.json: no layer lets npm download a missing tool", () => {
+test("package.json: no layer goes through npm to find a tool", () => {
+  // `npm exec` and `npx` ask the registry for a tool that isn't installed, even when told not to
+  // install it. A layer runs the installed file instead.
   const pkg = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8"));
   for (const { name, run } of loadLayers(pkg, "full")) {
-    if (/\bnpm\b.*\bexec\b/.test(run)) assert.match(run, /\bexec\s+--no\s/, name);
-    if (/\bnpx\b/.test(run)) assert.match(run, /\bnpx\s+(--no|--no-install)\s/, name);
+    assert.doesNotMatch(run, /\bnpx\b|\bnpm\b.*\bexec\b/, name);
   }
 });
 
+const PIPED_RUN = /npm run [^`\n]*\|\s*grep/g;
+const keepsExitStatus = (doc) =>
+  !/grep -E/.test(doc) ||
+  ((doc.match(PIPED_RUN) ?? []).length > 0 &&
+    [...doc.matchAll(PIPED_RUN)].every((m) => doc.slice(0, m.index).endsWith("set -o pipefail; ")));
+
 test("AGENTS.md: a piped test run keeps the exit status of the run", () => {
-  const doc = readFileSync(join(here, "..", "AGENTS.md"), "utf8");
-  if (/grep -E "\^ℹ/.test(doc)) assert.match(doc, /set -o pipefail/);
+  assert.ok(keepsExitStatus(readFileSync(join(here, "..", "AGENTS.md"), "utf8")));
+});
+
+test("the AGENTS.md check rejects a grep that hides the exit status", () => {
+  assert.ok(!keepsExitStatus('`npm run verify | grep -E "^x"`'));
+  assert.ok(!keepsExitStatus('end it with `grep -E "^x"`, after `set -o pipefail`'));
+  assert.ok(keepsExitStatus('`set -o pipefail; npm run verify:full | grep -E "^x"`'));
 });
 
 test("killTree kills the process group, or the whole tree on Windows", () => {
@@ -520,4 +534,72 @@ test("CLI: a timeout kills the layer's child processes too", async () => {
   const survived = alive();
   if (survived) process.kill(pid, "SIGKILL");
   assert.ok(!survived, "the child process outlived the timeout");
+});
+
+test("CLI: a test filter in npm's node-options cannot hide a failing test", () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-npmrc-"));
+  writeFileSync(
+    join(dir, "a.test.mjs"),
+    'import { test } from "node:test";\ntest("boom", () => { throw new Error("boom"); });\n',
+  );
+  const cfg = join(dir, "package.json");
+  const layer = { name: "unit", run: "npm test", kind: "node-test" };
+  writeFileSync(cfg, JSON.stringify({ scripts: { test: "node --test a.test.mjs" }, verify: { fast: [layer] } }));
+  const filter = "--test-name-pattern=matches_nothing";
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  delete env.NODE_OPTIONS;
+  delete env.npm_config_node_options;
+
+  const fromEnv = runCli(["fast", "--config", cfg], { env: { ...env, npm_config_node_options: filter } });
+  assert.equal(fromEnv.status, 1, fromEnv.stdout);
+
+  writeFileSync(join(dir, ".npmrc"), `node-options=${filter}\n`);
+  const fromFile = runCli(["fast", "--config", cfg], { env });
+  assert.equal(fromFile.status, 1, fromFile.stdout);
+});
+
+test("judgeLayer: a missing file invoked by path is caught when the shell exits 0", () => {
+  const layer = { name: "b", run: "b", kind: "exit-code" };
+  for (const line of [
+    "sh: ./missing_command: No such file or directory",
+    "/bin/sh: line 1: ./node_modules/.bin/tsc: No such file or directory",
+    "sh: ./tool.sh: Permission denied",
+    "The system cannot find the path specified.\r",
+  ]) {
+    assert.equal(judgeLayer(layer, 0, `${line}\n`).reason, "missing command", line);
+  }
+  assert.equal(judgeLayer(layer, 0, "cat: ./optional: No such file or directory\n").reason, "ok");
+});
+
+test("judgeLayer: a cancelled test is 'cancelled tests'", () => {
+  const out = "ℹ tests 1\nℹ pass 0\nℹ fail 0\nℹ cancelled 1\nℹ skipped 0\n";
+  assert.equal(judgeLayer(nodeLayer, 0, out).reason, "cancelled tests");
+});
+
+test("killTree reports a taskkill that failed", () => {
+  const win = (result) => killTree(123, { platform: "win32", run: () => result });
+  assert.equal(win({ status: 0 }), true);
+  assert.equal(win({ status: 1 }), false);
+  assert.equal(win({ status: null, error: new Error("ENOENT") }), false);
+});
+
+test("runLayer ends even when the process tree cannot be killed", { timeout: 10000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-stuck-"));
+  const layer = { name: "stuck", run: "sleep 30", kind: "exit-code", timeoutSeconds: 1 };
+  let pid;
+  const kill = (p) => {
+    pid = p;
+    return false;
+  };
+  const start = Date.now();
+  const result = await runLayer(layer, dir, join(dir, "log"), { kill });
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    // the shell was the whole group
+  }
+  assert.ok(pid, "the injected kill was not used");
+  assert.equal(result.timedOut, true);
+  assert.ok(Date.now() - start < 8000, "waited for the process to end by itself");
 });

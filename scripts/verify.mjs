@@ -24,7 +24,7 @@ export function parseNodeTestSummary(text) {
   const sum = (key) =>
     [...clean.matchAll(new RegExp(`^ℹ ${key} (\\d+)`, "gm"))].reduce((n, m) => n + Number(m[1]), 0);
   const blocks = [...clean.matchAll(/^ℹ tests (\d+)/gm)].length;
-  return { tests: sum("tests"), pass: sum("pass"), fail: sum("fail"), skipped: sum("skipped"), blocks };
+  return { tests: sum("tests"), pass: sum("pass"), fail: sum("fail"), skipped: sum("skipped"), cancelled: sum("cancelled"), blocks };
 }
 
 /**
@@ -61,7 +61,7 @@ const MISSING_COMMAND = /^npm (?:error|ERR!) [Mm]issing script:|: command not fo
 // A layer can swallow the failure (`nope; true`), so exit 0 is checked too. Stricter than the
 // pattern above: the line must be the shell's own, or passing output that quotes one would fail.
 const MISSING_COMMAND_AT_EXIT_0 =
-  /^npm (?:error|ERR!) [Mm]issing script:|^(?:\S*sh): (?:(?:line )?\d+: )?.+: (?:command )?not found\r?$|^'.+' is not recognized as an internal or external command/m;
+  /^npm (?:error|ERR!) [Mm]issing script:|^(?:\S*sh): (?:(?:line )?\d+: )?.+: (?:command )?not found\r?$|^(?:\S*sh): (?:(?:line )?\d+: )?[^:\n]*\/[^:\n]*: (?:No such file or directory|Permission denied)\r?$|^'.+' is not recognized as an internal or external command|^The system cannot find the path specified\./m;
 
 // Test filters inherited from the environment would let a run skip tests and still report a pass.
 const FILTER_WITH_VALUE = ["--test-name-pattern", "--test-skip-pattern", "--test-shard"];
@@ -104,6 +104,8 @@ export function judgeLayer(layer, exitCode, output) {
     }
     if (s.tests === 0) return fail("zero tests");
     if (s.fail > 0) return fail("failures reported");
+    // A test that hit its own timeout is counted here, not under `fail`.
+    if (s.cancelled > 0) return fail("cancelled tests");
     // A skipped test did not run: a guard that trips (a moved file, a missing browser) must not
     // read as a pass. Node counts skipped tests inside `tests N`.
     if (s.skipped > 0) return fail("skipped tests");
@@ -160,13 +162,27 @@ export function loadLayers(pkg, mode) {
 
 /** Kills a layer and everything it started. Windows has no process groups to signal. */
 export function killTree(pid, { platform = process.platform, kill = process.kill, run = spawnSync } = {}) {
-  if (platform === "win32") run("taskkill", ["/pid", String(pid), "/t", "/f"]);
-  else kill(-pid, "SIGKILL");
+  if (platform !== "win32") {
+    kill(-pid, "SIGKILL");
+    return true;
+  }
+  const result = run("taskkill", ["/pid", String(pid), "/t", "/f"]);
+  return !result.error && result.status === 0;
 }
 
-function runLayer(layer, cwd, logPath) {
+/** The environment of a layer: the caller's, without test filters. */
+function layerEnv() {
   const env = { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" };
-  if (env.NODE_OPTIONS) env.NODE_OPTIONS = withoutTestFilters(env.NODE_OPTIONS);
+  // npm's own node-options (environment or .npmrc) replaces NODE_OPTIONS in every nested npm, so
+  // both are set. A single space overrides an .npmrc without adding any option.
+  const options = withoutTestFilters(env.npm_config_node_options?.trim() || env.NODE_OPTIONS || "");
+  env.NODE_OPTIONS = options;
+  env.npm_config_node_options = options || " ";
+  return env;
+}
+
+export function runLayer(layer, cwd, logPath, { kill = killTree } = {}) {
+  const env = layerEnv();
   return new Promise((resolve) => {
     const fd = openSync(logPath, "w");
     const child = spawn(layer.run, {
@@ -180,13 +196,23 @@ function runLayer(layer, cwd, logPath) {
     const seconds = layer.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS;
     const timer = setTimeout(() => {
       timedOut = true;
+      let killed = true;
       try {
-        killTree(child.pid);
+        killed = kill(child.pid);
       } catch {
         // already gone
       }
+      if (killed === false) {
+        console.error(`verify: could not kill the process tree of "${layer.name}" (pid ${child.pid})`);
+        child.kill("SIGKILL");
+        child.unref();
+        done(null);
+      }
     }, seconds * 1000);
+    let finished = false;
     const done = (exitCode) => {
+      if (finished) return;
+      finished = true;
       clearTimeout(timer);
       closeSync(fd);
       resolve({ exitCode, timedOut });

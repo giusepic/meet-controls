@@ -15,7 +15,7 @@
       { "name": "verify-runner", "run": "node --test scripts/*.test.mjs", "kind": "node-test" },
       { "name": "chrome-extension", "run": "node --test \"chrome-extension/*.test.js\"", "kind": "node-test" },
       { "name": "stream-deck-plugin", "run": "npm --prefix stream-deck-plugin test", "kind": "node-test" },
-      { "name": "typecheck", "run": "npm --prefix stream-deck-plugin exec --no -- tsc --noEmit -p stream-deck-plugin/tsconfig.check.json", "kind": "exit-code" }
+      { "name": "typecheck", "run": "node stream-deck-plugin/node_modules/typescript/bin/tsc --noEmit -p stream-deck-plugin/tsconfig.check.json", "kind": "exit-code" }
     ],
     "full": [
       { "name": "e2e", "run": "npm run test:e2e", "kind": "node-test", "timeoutSeconds": 900 },
