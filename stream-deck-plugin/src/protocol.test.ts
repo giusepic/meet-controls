@@ -9,6 +9,7 @@ const examples = JSON.parse(readFileSync(here, "utf8"));
 
 // `extensionToPlugin` is what this plugin receives and parses; `pluginToExtension` is what it sends.
 
+// Two byte-identical copies, never a shared import: ADR 0008.
 test("examples file is byte-identical to the extension's copy", (t) => {
   if (!existsSync(extensionCopy)) {
     t.skip("../../chrome-extension/protocol-examples.json is absent (not a full checkout)");

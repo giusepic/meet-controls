@@ -2,7 +2,7 @@
 // Handshake: the plugin cannot know when this page has loaded and subscribed, so the page asks.
 // It subscribes, requests the status at once, then re-requests every 3 s as a safety net. The
 // plugin also pushes on every change. No answer for 6 s means the plugin is not running.
-// Event names match src/inspector.ts.
+// Event names match src/inspector.ts. Why it pulls: ADR 0010.
 ;(function () {
   'use strict'
 
