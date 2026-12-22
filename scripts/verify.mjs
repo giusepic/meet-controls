@@ -43,14 +43,15 @@ export function parseSwiftTestSummary(text) {
   return null;
 }
 
+// Real npm and shell error lines only. Anchored so a passing test whose *name* mentions a missing
+// command (the runner's own tests do) cannot mask a genuine failure.
+const MISSING_COMMAND = /^npm (?:error|ERR!) [Mm]issing script:|: command not found$/m;
+
 /** Decides whether a finished layer counts as success, and why not. */
 export function judgeLayer(layer, exitCode, output) {
   const fail = (reason) => ({ ok: false, count: null, reason });
   if (exitCode === null) return fail("killed");
-  if (
-    exitCode === 127 ||
-    (exitCode !== 0 && (output.includes("Missing script:") || output.includes("command not found")))
-  ) {
+  if (exitCode === 127 || (exitCode !== 0 && MISSING_COMMAND.test(output))) {
     return fail("missing command");
   }
   if (exitCode !== 0) return fail(`exit ${exitCode}`);
