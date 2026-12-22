@@ -4,17 +4,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { DEFAULT_PORT, PROTOCOL, parseExtensionMessage } from "./protocol.ts";
 
 const here = new URL("./protocol-examples.json", import.meta.url);
-const extensionCopy = new URL("../../meet-extension/protocol-examples.json", import.meta.url);
+const extensionCopy = new URL("../../chrome-extension/protocol-examples.json", import.meta.url);
 const examples = JSON.parse(readFileSync(here, "utf8"));
 
 // `extensionToPlugin` is what this plugin receives and parses; `pluginToExtension` is what it sends.
 
 test("examples file is byte-identical to the extension's copy", (t) => {
   if (!existsSync(extensionCopy)) {
-    t.skip("../../meet-extension/protocol-examples.json is absent (not a full checkout)");
+    t.skip("../../chrome-extension/protocol-examples.json is absent (not a full checkout)");
     return;
   }
-  assert.ok(readFileSync(here).equals(readFileSync(extensionCopy)), "protocol-examples.json drifted from meet-extension's copy");
+  assert.ok(readFileSync(here).equals(readFileSync(extensionCopy)), "protocol-examples.json drifted from chrome-extension's copy");
 });
 
 test("every valid extension-to-plugin example parses", () => {

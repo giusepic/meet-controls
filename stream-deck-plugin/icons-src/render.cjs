@@ -1,5 +1,5 @@
 // Dev tool: rasterises icons-src/*.svg into the .sdPlugin's imgs/ with Electron.
-//   npx --yes electron@43.2.0 icons-src/render.cjs      (cwd = meet-plugin/; Electron is not a dependency)
+//   npx --yes electron@43.2.0 icons-src/render.cjs      (cwd = stream-deck-plugin/; Electron is not a dependency)
 // Each SVG is a white glyph on transparent, 24x24 viewBox. Per action it writes:
 //   icon.png 20, icon@2x.png 40   white glyph on transparent (action list)
 //   key.png 72, key@2x.png 144    glyph on a dark rounded square (default key image)

@@ -1,6 +1,6 @@
 // Plugin-side mirror of the wire contract with the Meet Controls extension.
 // Pinned by protocol.test.ts against a byte-identical copy of the extension's
-// protocol-examples.json. Copied, never imported, from meet-extension/.
+// protocol-examples.json. Copied, never imported, from chrome-extension/.
 
 export const DEFAULT_PORT = 2395;
 export const PROTOCOL = 1;
