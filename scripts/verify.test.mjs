@@ -586,20 +586,86 @@ test("killTree reports a taskkill that failed", () => {
 
 test("runLayer ends even when the process tree cannot be killed", { timeout: 10000 }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "verify-stuck-"));
-  const layer = { name: "stuck", run: "sleep 30", kind: "exit-code", timeoutSeconds: 1 };
+  await assertEndsDespite(dir, () => false);
+});
+
+test("runLayer ends even when killing the process tree throws", { timeout: 10000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-eperm-"));
+  await assertEndsDespite(dir, () => {
+    throw Object.assign(new Error("not permitted"), { code: "EPERM" });
+  });
+});
+
+/** Runs a hung layer whose kill does not work, then cleans the process up. */
+async function assertEndsDespite(dir, failingKill) {
+  const layer = { name: "stuck", run: 'node -e "setTimeout(()=>{},30000)"', kind: "exit-code", timeoutSeconds: 1 };
   let pid;
   const kill = (p) => {
     pid = p;
-    return false;
+    return failingKill();
   };
   const start = Date.now();
   const result = await runLayer(layer, dir, join(dir, "log"), { kill });
   try {
-    process.kill(-pid, "SIGKILL");
+    process.kill(process.platform === "win32" ? pid : -pid, "SIGKILL");
   } catch {
-    // the shell was the whole group
+    // already gone
   }
   assert.ok(pid, "the injected kill was not used");
   assert.equal(result.timedOut, true);
   assert.ok(Date.now() - start < 8000, "waited for the process to end by itself");
+}
+
+test("withoutTestFilters drops every test-runner option, however it is written", () => {
+  for (const option of [
+    "--test-rerun-failures=state.json",
+    "--test-rerun-failures state.json",
+    '"--test-name-\\pattern=x"',
+    '"--test-name-patter\\n=x"',
+    "--test-reporter=dot",
+  ]) {
+    assert.equal(withoutTestFilters(`--no-warnings ${option} --trace-warnings`), "--no-warnings --trace-warnings", option);
+  }
+  assert.equal(withoutTestFilters("--test-only --no-warnings"), "--no-warnings");
+});
+
+test("CLI: an upper-case NPM_CONFIG_NODE_OPTIONS cannot hide a failing test", () => {
+  const dir = mkdtempSync(join(tmpdir(), "verify-upper-"));
+  writeFileSync(
+    join(dir, "a.test.mjs"),
+    'import { test } from "node:test";\ntest("boom", () => { throw new Error("boom"); });\n',
+  );
+  const cfg = join(dir, "package.json");
+  const layer = { name: "unit", run: "npm test", kind: "node-test" };
+  writeFileSync(cfg, JSON.stringify({ scripts: { test: "node --test a.test.mjs" }, verify: { fast: [layer] } }));
+  const env = { ...process.env, NPM_CONFIG_NODE_OPTIONS: "--test-name-pattern=matches_nothing" };
+  delete env.NODE_TEST_CONTEXT;
+  delete env.NODE_OPTIONS;
+  delete env.npm_config_node_options;
+  const r = runCli(["fast", "--config", cfg], { env });
+  assert.equal(r.status, 1, r.stdout);
+});
+
+test("judgeLayer: a missing command is caught behind a prefix or through env", () => {
+  const layer = { name: "b", run: "b", kind: "exit-code" };
+  for (const line of [
+    "checking: /bin/sh: missing_command: command not found",
+    "Running checks... sh: ./missing_command: No such file or directory",
+    "env: missing_command: No such file or directory",
+  ]) {
+    assert.equal(judgeLayer(layer, 0, `${line}\n`).reason, "missing command", line);
+  }
+  const named = "✔ reports 'sh: x: command not found' (0.04ms)\n";
+  assert.equal(judgeLayer(layer, 0, named).reason, "ok");
+});
+
+test("judgeLayer: each summary needs its own 'fail' line", () => {
+  const out = "ℹ tests 2\nℹ pass 2\nℹ fail 0\nℹ fail 0\nℹ tests 3\nℹ pass 3\n";
+  assert.equal(judgeLayer(nodeLayer, 0, out).reason, "incomplete test summary");
+});
+
+test("judgeLayer: an XCTest skip counts even without the suite headers", () => {
+  const out =
+    "Executed 2 tests, with 1 test skipped and 0 failures\nExecuted 1 test, with 0 failures\n";
+  assert.equal(judgeLayer(swiftLayer, 0, out).reason, "skipped tests");
 });
