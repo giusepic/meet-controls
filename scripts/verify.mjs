@@ -5,7 +5,7 @@
 //
 //   node scripts/verify.mjs <fast|full> [--config <path-to-package.json>]
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, openSync, closeSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -24,28 +24,74 @@ export function parseNodeTestSummary(text) {
   const sum = (key) =>
     [...clean.matchAll(new RegExp(`^ℹ ${key} (\\d+)`, "gm"))].reduce((n, m) => n + Number(m[1]), 0);
   const blocks = [...clean.matchAll(/^ℹ tests (\d+)/gm)].length;
-  return { tests: sum("tests"), pass: sum("pass"), fail: sum("fail"), skipped: sum("skipped"), blocks };
+  return { tests: sum("tests"), pass: sum("pass"), fail: sum("fail"), skipped: sum("skipped"), cancelled: sum("cancelled"), blocks };
 }
 
-/** The last XCTest "Executed N tests" line, else a swift-testing "Test run with N tests" line. */
+/**
+ * Adds up every run in `swift test` output: XCTest and Swift Testing each print their own summary,
+ * once per test product, and one of the two is often empty.
+ */
 export function parseSwiftTestSummary(text) {
   const clean = stripAnsi(text);
-  const xc = [...clean.matchAll(/Executed (\d+) tests?, with (\d+) failures?/g)];
-  if (xc.length > 0) {
-    const last = xc[xc.length - 1];
-    return { tests: Number(last[1]), failures: Number(last[2]) };
-  }
+  const executed =
+    "Executed (\\d+) tests?, with (?:(\\d+) tests? skipped and )?(\\d+) failures?";
+  // Suites print their own "Executed" line too; only the one closing a whole run counts.
+  let xc = [...clean.matchAll(
+    new RegExp(`Test Suite '(?:All|Selected) tests' (?:passed|failed).*\\r?\\n\\s*${executed}`, "g"),
+  )];
+  if (xc.length === 0) xc = [...clean.matchAll(new RegExp(executed, "g"))].slice(-1);
   const st = [...clean.matchAll(/Test run with (\d+) tests?.*?(passed|failed)/g)];
-  if (st.length > 0) {
-    const last = st[st.length - 1];
-    return { tests: Number(last[1]), failures: last[2] === "passed" ? 0 : 1 };
-  }
-  return null;
+  if (xc.length === 0 && st.length === 0) return null;
+
+  // Swift Testing reports a skip on its own line and still counts the test in the run total.
+  const stSkipped = [
+    ...clean.matchAll(/^\S+ (?:Test|Suite) (?:"(?:\\.|[^"\\])*"|[^"\s]\S*) skipped(?:\.\r?$|: )/gm),
+  ].length;
+  const sum = (matches, value) => matches.reduce((n, m) => n + value(m), 0);
+  return {
+    tests: sum(xc, (m) => Number(m[1])) + sum(st, (m) => Number(m[1])),
+    failures: sum(xc, (m) => Number(m[3])) + sum(st, (m) => (m[2] === "passed" ? 0 : 1)),
+    // Every "Executed" line is searched: a skip must not get lost with a line that isn't counted.
+    skipped: sum([...clean.matchAll(new RegExp(executed, "g"))], (m) => Number(m[2] ?? 0)) + stSkipped,
+  };
 }
 
 // Real npm and shell error lines only. Anchored so a passing test whose *name* mentions a missing
 // command (the runner's own tests do) cannot mask a genuine failure.
 const MISSING_COMMAND = /^npm (?:error|ERR!) [Mm]issing script:|: command not found$/m;
+
+// A layer can swallow the failure (`nope; true`), so exit 0 is checked too. Stricter than the
+// pattern above: the line must end as the shell's own message does, and may have other output
+// before it. This reads messages, so a layer that hides them (`nope 2>/dev/null; true`) passes.
+const SHELL = String.raw`\b(?:ba|da)?sh: (?:(?:line )?\d+: )?`;
+const MISSING_COMMAND_AT_EXIT_0 = new RegExp(
+  [
+    String.raw`^npm (?:error|ERR!) [Mm]issing script:`,
+    String.raw`${SHELL}.+: (?:command )?not found\r?$`,
+    String.raw`${SHELL}[^:\n]*\/[^:\n]*: (?:No such file or directory|Permission denied)\r?$`,
+    String.raw`^env: .+: No such file or directory\r?$`,
+    String.raw`^'.+' is not recognized as an internal or external command`,
+    String.raw`^The system cannot find the path specified\.`,
+  ].join("|"),
+  "m",
+);
+
+/**
+ * NODE_OPTIONS without any test-runner option. One inherited from the environment can filter tests
+ * out, or replay an earlier pass, and still report success. Everything else is kept as written.
+ */
+export function withoutTestFilters(options) {
+  const words = options.match(/(?:[^\s"]|"(?:\\.|[^"\\])*")+/g) ?? [];
+  const kept = [];
+  for (let i = 0; i < words.length; i++) {
+    // Inside quotes node reads a backslash as "take the next character".
+    const word = words[i].replace(/"((?:\\.|[^"\\])*)"/g, (_, inner) => inner.replace(/\\(.)/g, "$1"));
+    const flag = word.split("=")[0].replaceAll("_", "-"); // node accepts either spelling
+    if (!flag.startsWith("--test")) kept.push(words[i]);
+    else if (!word.includes("=") && words[i + 1] && !words[i + 1].startsWith("-")) i++; // its value
+  }
+  return kept.join(" ");
+}
 
 /** Decides whether a finished layer counts as success, and why not. */
 export function judgeLayer(layer, exitCode, output) {
@@ -55,14 +101,22 @@ export function judgeLayer(layer, exitCode, output) {
     return fail("missing command");
   }
   if (exitCode !== 0) return fail(`exit ${exitCode}`);
+  if (MISSING_COMMAND_AT_EXIT_0.test(stripAnsi(output))) return fail("missing command");
 
   if (layer.kind === "exit-code") return { ok: true, count: null, reason: "ok" };
 
   if (layer.kind === "node-test") {
     const s = parseNodeTestSummary(output);
     if (s.blocks === 0) return fail("no test summary");
+    // Every run that reports a test count must also say how many failed.
+    const runs = stripAnsi(output).split(/^(?=ℹ tests \d)/m).filter((part) => part.startsWith("ℹ tests "));
+    if (!runs.every((run) => /^ℹ fail \d+/m.test(run))) {
+      return fail("incomplete test summary");
+    }
     if (s.tests === 0) return fail("zero tests");
     if (s.fail > 0) return fail("failures reported");
+    // A test that hit its own timeout is counted here, not under `fail`.
+    if (s.cancelled > 0) return fail("cancelled tests");
     // A skipped test did not run: a guard that trips (a moved file, a missing browser) must not
     // read as a pass. Node counts skipped tests inside `tests N`.
     if (s.skipped > 0) return fail("skipped tests");
@@ -74,6 +128,7 @@ export function judgeLayer(layer, exitCode, output) {
     if (s === null) return fail("no test summary");
     if (s.tests === 0) return fail("zero tests");
     if (s.failures > 0) return fail("failures reported");
+    if (s.skipped > 0) return fail("skipped tests");
     return { ok: true, count: s.tests, reason: "ok" };
   }
 
@@ -89,16 +144,20 @@ export function loadLayers(pkg, mode) {
   if (!block || typeof block !== "object") {
     throw new Error('package.json has no "verify" block');
   }
-  const fast = block.fast ?? [];
-  const layers = mode === "full" ? [...fast, ...(block.full ?? [])] : [...fast];
-  if (layers.length === 0) throw new Error(`the "${mode}" layer list is empty`);
+  const layers = [];
+  for (const list of mode === "full" ? ["fast", "full"] : ["fast"]) {
+    if (!Array.isArray(block[list]) || block[list].length === 0) {
+      throw new Error(`the "${list}" layer list is missing or empty`);
+    }
+    layers.push(...block[list]);
+  }
 
   const seen = new Set();
   for (const layer of layers) {
-    if (typeof layer?.name !== "string" || layer.name === "") {
+    if (typeof layer?.name !== "string" || layer.name.trim() === "") {
       throw new Error("a layer is missing its name");
     }
-    if (typeof layer.run !== "string" || layer.run === "") {
+    if (typeof layer.run !== "string" || layer.run.trim() === "") {
       throw new Error(`layer "${layer.name}" is missing its run command`);
     }
     if (!KINDS.includes(layer.kind)) {
@@ -112,7 +171,35 @@ export function loadLayers(pkg, mode) {
 
 // ---------- CLI ----------
 
-function runLayer(layer, cwd, logPath) {
+/** Kills a layer and everything it started. Windows has no process groups to signal. */
+export function killTree(pid, { platform = process.platform, kill = process.kill, run = spawnSync } = {}) {
+  if (platform !== "win32") {
+    kill(-pid, "SIGKILL");
+    return true;
+  }
+  const result = run("taskkill", ["/pid", String(pid), "/t", "/f"]);
+  return !result.error && result.status === 0;
+}
+
+/** The environment of a layer: the caller's, without test filters. */
+function layerEnv() {
+  const env = { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" };
+  // npm's own node-options (environment or .npmrc) replaces NODE_OPTIONS in every nested npm, so
+  // both are set. A single space overrides an .npmrc without adding any option.
+  // npm reads its variables in any case, so every spelling has to go.
+  let fromNpm = "";
+  for (const key of Object.keys(env).filter((k) => k.toLowerCase() === "npm_config_node_options")) {
+    fromNpm ||= env[key].trim();
+    delete env[key];
+  }
+  const options = withoutTestFilters(fromNpm || env.NODE_OPTIONS || "");
+  env.NODE_OPTIONS = options;
+  env.npm_config_node_options = options || " ";
+  return env;
+}
+
+export function runLayer(layer, cwd, logPath, { kill = killTree } = {}) {
+  const env = layerEnv();
   return new Promise((resolve) => {
     const fd = openSync(logPath, "w");
     const child = spawn(layer.run, {
@@ -120,19 +207,29 @@ function runLayer(layer, cwd, logPath) {
       cwd,
       detached: true,
       stdio: ["ignore", fd, fd],
-      env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+      env,
     });
     let timedOut = false;
     const seconds = layer.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS;
     const timer = setTimeout(() => {
       timedOut = true;
+      let killed = true;
       try {
-        process.kill(-child.pid, "SIGKILL");
-      } catch {
-        // already gone
+        killed = kill(child.pid);
+      } catch (error) {
+        killed = error.code === "ESRCH"; // already gone, so "close" is on its way
+      }
+      if (killed === false) {
+        console.error(`verify: could not kill the process tree of "${layer.name}" (pid ${child.pid})`);
+        child.kill("SIGKILL");
+        child.unref();
+        done(null);
       }
     }, seconds * 1000);
+    let finished = false;
     const done = (exitCode) => {
+      if (finished) return;
+      finished = true;
       clearTimeout(timer);
       closeSync(fd);
       resolve({ exitCode, timedOut });
@@ -184,7 +281,7 @@ async function main(argv) {
 
     if (!verdict.ok) {
       console.log(`✗ ${layer.name}  ${verdict.reason}  ${secs}s`);
-      const lines = stripAnsi(output).split("\n");
+      const lines = stripAnsi(output).replace(/\r?\n$/, "").split("\n");
       console.log(lines.slice(-FAILURE_TAIL_LINES).join("\n"));
       console.log(`log: ${logPath}`);
       process.exit(exitCode ? exitCode : 1);
