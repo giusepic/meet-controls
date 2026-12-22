@@ -14,7 +14,7 @@ import { buildCommand } from '../src/settings.ts';
 import type { Command } from '../src/protocol.ts';
 
 // The one allowed cross-folder link: the unpacked extension is loaded by file path.
-const extensionDir = fileURLToPath(new URL('../../meet-extension/', import.meta.url));
+const extensionDir = fileURLToPath(new URL('../../chrome-extension/', import.meta.url));
 const fixturePage = readFileSync(fileURLToPath(new URL('./fixture-page.html', import.meta.url)), 'utf8');
 const noMeeting = readFileSync(join(extensionDir, 'fixtures', 'no-meeting.html'), 'utf8');
 const seedFixture = readFileSync(join(extensionDir, 'fixtures', 'in-call-all-off.html'), 'utf8');

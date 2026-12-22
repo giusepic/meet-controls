@@ -1,22 +1,22 @@
 // Dev tool: rasterises the full-colour app icons with the Chromium the e2e tests already use.
 //   node scripts/render-app-icons.mjs      (from the repo root, after npm install)
 // Sources and outputs:
-//   meet-extension/icons/icon.svg     -> icon-16/48/128.png  (manifest "icons": Chrome Web Store,
-//                                         chrome://extensions, README header)
-//   meet-extension/icons/toolbar.svg  -> toolbar-16/32.png   (manifest "action": the toolbar button)
-//   meet-plugin/icons-src/plugin.svg  -> imgs/plugin/marketplace.png 256, @2x 512 (Stream Deck app)
-// The action and category glyphs stay with meet-plugin/icons-src/render.cjs.
+//   chrome-extension/icons/icon.svg     -> icon-16/48/128.png  (manifest "icons": Chrome Web Store,
+//                                           chrome://extensions, README header)
+//   chrome-extension/icons/toolbar.svg  -> toolbar-16/32.png   (manifest "action": the toolbar button)
+//   stream-deck-plugin/icons-src/plugin.svg -> imgs/plugin/marketplace.png 256, @2x 512 (Stream Deck app)
+// The action and category glyphs stay with stream-deck-plugin/icons-src/render.cjs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(path.join(root, 'meet-plugin', 'package.json'));
+const require = createRequire(path.join(root, 'stream-deck-plugin', 'package.json'));
 const { chromium } = require('playwright');
 
-const ext = path.join(root, 'meet-extension', 'icons');
-const plugin = path.join(root, 'meet-plugin');
+const ext = path.join(root, 'chrome-extension', 'icons');
+const plugin = path.join(root, 'stream-deck-plugin');
 const imgs = path.join(plugin, 'com.giuseppedapolito.meetcontrols.sdPlugin', 'imgs', 'plugin');
 
 // [source svg, output png, size]

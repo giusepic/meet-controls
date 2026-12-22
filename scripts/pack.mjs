@@ -17,8 +17,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const extDir = join(root, 'meet-extension');
-const pluginDir = join(root, 'meet-plugin');
+const extDir = join(root, 'chrome-extension');
+const pluginDir = join(root, 'stream-deck-plugin');
 const sdPlugin = join(pluginDir, 'com.giuseppedapolito.meetcontrols.sdPlugin');
 const manifestPath = join(sdPlugin, 'manifest.json');
 const outDir = join(root, 'dist');
@@ -57,7 +57,7 @@ function pack() {
   }
 
   const cli = join(pluginDir, 'node_modules', '.bin', 'streamdeck');
-  if (!existsSync(cli)) throw new Error('meet-plugin/node_modules is missing. Run: npm install');
+  if (!existsSync(cli)) throw new Error('stream-deck-plugin/node_modules is missing. Run: npm install');
 
   // 3. Build the plugin.
   console.log('meet-pack: building the plugin');
