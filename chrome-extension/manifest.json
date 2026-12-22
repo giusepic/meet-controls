@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Meet Controls for Stream Deck",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Reads and drives Google Meet controls for the Meet Controls Stream Deck plugin. Talks only to 127.0.0.1.",
   "permissions": ["storage", "clipboardWrite"],
   "host_permissions": ["https://meet.google.com/*"],
