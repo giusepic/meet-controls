@@ -89,7 +89,8 @@ counts as in a call when the leave button is found. The fix procedure when Meet 
 
 Facts about Meet's page, measured on live calls in Chrome 156. Meet's names are obfuscated and can
 change with any build. Measure again with the popup's **Copy diagnostics**, whose inventory lists
-every button's `jsname`, attributes, icon, image count and (without a `jsname`) class tokens.
+each button's `jsname`, attributes, icon, image count and (without a `jsname`) class tokens, up to
+100 entries.
 
 **Mic and camera** state is `data-is-muted` on the button.
 
