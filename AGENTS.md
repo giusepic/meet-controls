@@ -7,8 +7,7 @@ clicks its buttons). It ships as two files, a `.streamDeckPlugin` and an extensi
 by hand. It is not on the Elgato Marketplace or the Chrome Web Store.
 
 Tracked files are written for an open-source audience: no history, no measurement trail, no internal
-planning. Contributor docs live in `docs/`; the reasons behind the code live in `docs/decisions/`.
-Before changing the extension, read the fix procedure in `docs/MAINTAINING.md`.
+planning.
 
 ## Setup and checks
 
@@ -43,23 +42,6 @@ npm run pack                 # dist/MeetControls-<v>.streamDeckPlugin + dist/Mee
 - The plugin UUID in the manifest never changes: Stream Deck treats a new UUID as a different
   plugin, and everyone who installed it would have to set their keys up again.
 
-## Decisions
-
-The reasons behind the shape of the code live in `docs/decisions/` (index: its `README.md`). Read
-the record before changing its area, and never undo one without writing a record that supersedes it.
-Cite records in code as `(ADR NNNN)`. In one line each:
-
-- 0001 the service worker owns the WebSocket · 0002 `403` for any non-`chrome-extension://` Origin
-- 0003 default port 2395 · 0004 locate by `jsname` + ligature, never label or position
-- 0005 set-state reads before clicking · 0006 zero network egress
-- 0007 diagnostics carry no participant content · 0008 `protocol-examples.json` copied, never imported
-- 0009 no `Nodejs.Debug` key in the manifest · 0010 the inspector pulls status
-- 0011 five test layers, cheapest first · 0012 non-goals (share screen, other platforms…)
-
-**New decision** (a choice a contributor could undo without knowing why): write the next ADR in the
-same branch and add it to the index and to this list. ADRs are public: no names, no employer, no
-internal references.
-
 ## Plugin
 
 - **Layout:** sources in `stream-deck-plugin/src/` (entry `src/plugin.ts`), e2e tests in
@@ -87,9 +69,27 @@ internal references.
 
 - **Zero egress** (ADR 0006). If a change would add any outbound connection beyond extension ↔
   plugin on `127.0.0.1`, stop and flag it.
+- **The server answers only `chrome-extension://` origins and binds only `127.0.0.1`** (ADR 0002,
+  `server.test.ts`). Loopback alone lets any web page drive the call.
+- **Find Meet's controls by `jsname`, then icon ligature, never by label or position** (ADR 0004).
+  Nothing inside a dialog is ever clicked, and `on` / `off` reads the state first (ADR 0005).
 - **Diagnostics never carry participant content** (ADR 0007). Never hand-edit a fixture to add
   content.
 - **Meet changes touch `chrome-extension/meet-dom.js` plus a new fixture, never the plugin.** Follow
   `docs/MAINTAINING.md` step by step, including watching the new fixture fail first.
 - **`protocol-examples.json` exists twice, byte-identical** (ADR 0008). Update both together;
   `protocol.test.ts` fails on drift.
+
+## Decisions
+
+Never undo a record in `docs/decisions/` without writing one that supersedes it, and cite records in
+code as `(ADR NNNN)`. A choice a contributor could undo without knowing why gets the next ADR in
+the same branch, added to the index. ADRs are public: no names, no employer, no internal references.
+
+## Where to look
+
+| Before you change… | Read |
+|---|---|
+| How the parts talk, a message, tab or browser routing, chat or reactions | `docs/ARCHITECTURE.md` |
+| A Meet selector, state rule or fixture, or a key shows `Fix` | `docs/MAINTAINING.md`, then `docs/ARCHITECTURE.md` § Measured behaviour |
+| Anything a decision covers | `docs/decisions/README.md`, then that record |
