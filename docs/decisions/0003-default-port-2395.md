@@ -13,7 +13,8 @@ The default port is **2395**. It is defined once per side, as `DEFAULT_PORT` in
 `chrome-extension/protocol.js` and `stream-deck-plugin/src/protocol.ts`, and both values are
 pinned by `protocol-examples.json` ([0008](0008-protocol-examples-copied-never-imported.md)). The
 user can change it: in the plugin's property inspector (a global setting) and in the extension's
-popup. Nothing else hardcodes the number.
+popup. The inspector pages in the plugin's `ui/` also show the number as placeholder text, so a new
+default changes them too. No other code hardcodes it.
 
 ## Consequences
 
