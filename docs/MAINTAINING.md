@@ -29,5 +29,9 @@ The report carries an `inventory` of every button in the page: tag, `jsname`, `j
 
 ## Rules
 
+- **A real export outranks a hand-built fixture.** Files with a date in the name are exports from live
+  calls; the others are hand-built. If the two disagree, correct the hand-built one.
+- **A controls-bar export has no chat or People button** (both can sit outside the bar), so its
+  `expected.json` entry lists them in `missing`. That is expected, not a Meet change.
 - **Never delete a fixture without a reason in the commit message.** An old fixture is the only proof that an older Meet layout still works. Retire one deliberately, and say why.
 - **Never hand-edit a fixture to add content.** Fixtures contain no names, chat or meeting content.
