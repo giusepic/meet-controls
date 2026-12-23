@@ -192,6 +192,8 @@ function layerEnv() {
     fromNpm ||= env[key].trim();
     delete env[key];
   }
+  // `npm run --silent` hides npm's "Missing script" line, which judgeLayer needs to see.
+  for (const key of Object.keys(env).filter((k) => k.toLowerCase() === "npm_config_loglevel")) delete env[key];
   const options = withoutTestFilters(fromNpm || env.NODE_OPTIONS || "");
   env.NODE_OPTIONS = options;
   env.npm_config_node_options = options || " ";
