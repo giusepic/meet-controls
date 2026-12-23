@@ -292,6 +292,14 @@ test("CLI: `loglevel=silent` in .npmrc cannot hide a missing npm script", () => 
   assert.match(r.stdout, /missing command/);
 });
 
+test("CLI: `if-present=true` in .npmrc cannot let a missing npm script pass", () => {
+  const cfg = makeConfig([{ name: "nope", run: "npm run nope", kind: "exit-code" }]);
+  writeFileSync(join(dirname(cfg), ".npmrc"), "if-present=true\n");
+  const r = runCli(["fast", "--config", cfg]);
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /missing command/);
+});
+
 test("CLI: stops at the first failing layer", () => {
   const cfg = makeConfig([
     { name: "first", run: `node -e "process.exit(1)"`, kind: "exit-code" },
