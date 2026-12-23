@@ -18,7 +18,8 @@ Every control in `chrome-extension/meet-dom.js` has two independent locators:
 1. **Primary:** Meet's `jsname` attribute (sometimes with a role or panel id).
 2. **Fallback:** the Material Symbols icon ligature inside the button (`mic`, `videocam`,
    `call_end`…), which Meet renders in English in every UI language, searched only inside the
-   call-controls bar.
+   call-controls bar. **Leave** is the exception: the bar is located from the leave button, so its
+   fallback searches the whole page, skipping dialogs.
 
 Labels, text and positions are never used. A control found only by its fallback is reported in
 `fallbacks` (it still works, but its primary broke); a control found by neither is `missing` and
