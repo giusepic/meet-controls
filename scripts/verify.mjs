@@ -192,6 +192,12 @@ function layerEnv() {
     fromNpm ||= env[key].trim();
     delete env[key];
   }
+  // A missing npm script must fail and say so. `npm run --silent` or an .npmrc can hide the message,
+  // and `if-present=true` turns it into a pass. Deleting a variable would leave the .npmrc in charge,
+  // so both are set.
+  const forced = { npm_config_loglevel: "notice", npm_config_if_present: "false" };
+  for (const key of Object.keys(env)) if (key.toLowerCase() in forced) delete env[key];
+  Object.assign(env, forced);
   const options = withoutTestFilters(fromNpm || env.NODE_OPTIONS || "");
   env.NODE_OPTIONS = options;
   env.npm_config_node_options = options || " ";
