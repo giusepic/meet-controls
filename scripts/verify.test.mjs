@@ -277,6 +277,13 @@ test("CLI: a missing npm script is reported as 'missing command'", () => {
   assert.match(r.stdout, /missing command/);
 });
 
+test("CLI: a missing npm script is still 'missing command' under `npm run --silent`", () => {
+  const cfg = makeConfig([{ name: "nope", run: "npm run nope", kind: "exit-code" }]);
+  const r = runCli(["fast", "--config", cfg], { env: { ...process.env, npm_config_loglevel: "silent" } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /missing command/);
+});
+
 test("CLI: stops at the first failing layer", () => {
   const cfg = makeConfig([
     { name: "first", run: `node -e "process.exit(1)"`, kind: "exit-code" },
