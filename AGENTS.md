@@ -91,5 +91,5 @@ the same branch, added to the index. ADRs are public: no names, no employer, no 
 | Before you change… | Read |
 |---|---|
 | How the parts talk, a message, tab or browser routing, chat or reactions | `docs/ARCHITECTURE.md` |
-| A Meet selector, state rule or fixture, or a key shows `Fix` | `docs/MAINTAINING.md`, then `docs/ARCHITECTURE.md` § Measured behaviour |
+| A Meet selector, state rule or fixture, or a key shows `Fix` | `docs/MAINTAINING.md`, then "Measured behaviour" in `docs/ARCHITECTURE.md` |
 | Anything a decision covers | `docs/decisions/README.md`, then that record |
