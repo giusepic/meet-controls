@@ -9,7 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-38587a" alt="Platform: macOS and Windows">
   <img src="https://img.shields.io/badge/browser-Chrome-135f9c" alt="Browser: Chrome">
-  <a href="https://www.savethechildren.net/"><img src="https://img.shields.io/badge/donate-Save%20the%20Children-c8202f" alt="Donate: Save the Children"></a>
+  <a href="https://buymeacoffee.com/giusepic"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Support-yellow?logo=buymeacoffee" alt="Support: Buy me a coffee"></a>
 </p>
 
 <p align="center">
