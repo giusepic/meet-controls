@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/meet-controls-demo.gif" width="720" alt="On a Stream Deck, the red microphone key turns dark as the mic unmutes, the raise-hand key turns blue, and a press on the thumbs-up key sends a reaction to the call.">
+  <img src="docs/readme/meet-controls-stream-deck-transparent.gif" width="720" alt="On a Stream Deck, the red microphone key turns dark as the mic unmutes, the raise-hand key turns blue, and a press on the thumbs-up key sends a reaction to the call.">
 </p>
 
 ## Key Features
