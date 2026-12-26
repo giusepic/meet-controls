@@ -82,7 +82,7 @@ Listings on the Elgato Marketplace and the Chrome Web Store are planned. Until t
 
 ### First use
 
-Reload any Meet tabs you already had open, then join a call. In the Stream Deck app, drag **Mic** from the **Google Meet** action group onto a key. Press it to toggle mute and watch the key update. See the [installation and troubleshooting guide](chrome-extension/INSTALL.md) if you get stuck.
+Reload any Meet tabs you already had open, then join a call. In the Stream Deck app, drag **Microphone** from the **Google Meet** action group onto a key. Press it to toggle mute and watch the key update. See the [installation and troubleshooting guide](chrome-extension/INSTALL.md) if you get stuck.
 
 ## How It Works
 
