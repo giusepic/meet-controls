@@ -17,7 +17,7 @@ By `jsname` first, then by icon ligature, never by label or position: [ADR 0004]
 4. **Fix `chrome-extension/meet-dom.js`.** Add or adjust the locator for the failing control. Keep two locators per control where you can. Every control must still pass on every older fixture: both sides of a staged rollout stay supported.
 5. **Bump the patch version in both manifests.** `chrome-extension/manifest.json` (`x.y.z`) and the plugin manifest (`x.y.z.0`). A version is never reused for different contents, and the pack script refuses to overwrite.
 6. **Run the checks.** `npm run verify:full`.
-7. **Pack.** `npm run pack` writes both files to `dist/`. Publish the new extension zip; users replace the folder contents and click Reload on `chrome://extensions`.
+7. **Pack.** `npm run pack` writes both files to `dist/`. Upload the new extension zip to the Chrome Web Store; once Google approves it, Chrome updates users on its own.
 
 ## Copy diagnostics
 
