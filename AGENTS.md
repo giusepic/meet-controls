@@ -2,9 +2,10 @@
 
 Google Meet's call controls on an Elgato Stream Deck, on macOS and Windows. Two parts in one repo:
 `stream-deck-plugin/` (the Stream Deck plugin, TypeScript, runs a WebSocket server on loopback) and
-`chrome-extension/` (an unpacked MV3 Chrome extension that connects to it, reads the Meet page and
-clicks its buttons). It ships as two files, a `.streamDeckPlugin` and an extension zip, handed out
-by hand. It is not on the Elgato Marketplace or the Chrome Web Store.
+`chrome-extension/` (an MV3 Chrome extension that connects to it, reads the Meet page and clicks its
+buttons). The extension is on the
+[Chrome Web Store](https://chromewebstore.google.com/detail/lcpbimbeaanoabnhdbjjildmnfkbighg); the
+`.streamDeckPlugin` ships through GitHub Releases and is not on the Elgato Marketplace.
 
 Tracked files are written for an open-source audience: no history, no measurement trail, no internal
 planning.
