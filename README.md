@@ -71,9 +71,11 @@ You need both parts: the Stream Deck plugin and the Chrome extension.
 1. **Plugin.** Download `MeetControls-<version>.streamDeckPlugin` from the [latest GitHub release](https://github.com/giusepic/meet-controls/releases/latest) and double-click it to install it in Stream Deck. An Elgato Marketplace listing is planned.
 2. **Extension.** Install [Meet Controls for Stream Deck](https://chromewebstore.google.com/detail/lcpbimbeaanoabnhdbjjildmnfkbighg) from the Chrome Web Store.
 
-### Build from source
+<details>
+<summary>Build from source</summary>
 
 Clone the repo. With Node.js 24 and `zip` installed, run `npm install` and `npm run pack` from the repo root. Both packages go in `dist/`. To use your own build of the extension, unzip it into a folder you’ll keep, open `chrome://extensions`, turn on **Developer mode**, then click **Load unpacked** and select that folder.
+</details>
 
 ### First use
 
